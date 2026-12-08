@@ -1022,6 +1022,8 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
   .fsh b{font-size:17px}
   .fsh .ic{border:0;background:var(--pn2);width:34px;height:34px;border-radius:6px;color:var(--mu)}
 }
+@media(max-width:760px){.nav{grid-template-columns:minmax(0,1fr) auto}.nav .pills{grid-column:1/-1;justify-self:stretch;min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}.nav .pills::-webkit-scrollbar{display:none}}
+html,body{max-width:100%;overflow-x:hidden}
 /* swap: one column */
 .swv{grid-template-columns:minmax(0,500px);justify-content:center}
 .swh{text-align:left}
