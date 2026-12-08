@@ -1659,7 +1659,7 @@ async function liveInit(){
     document.querySelector('.swh p').textContent='Swap any token on Base at the best route across its DEXs, found by 0x. Gas is paid in ETH.';
     $('dataTag').textContent='Live · Hyperliquid';$('dataTag').style.color='var(--up)';
     document.querySelectorAll('.note2,.fnote').forEach(n=>n.textContent='Market data from Hyperliquid. Base swaps are routed by 0x.');const ftS=document.querySelector('.ft>span:last-child');if(ftS)ftS.textContent='Market data from Hyperliquid. Base swaps routed by 0x.';$('pfW').previousElementSibling.textContent='Spot balance';document.querySelector('#pfH').previousElementSibling.querySelector('small').textContent='Hyperliquid spot';
-    await newsLoad();setInterval(()=>newsLoad().then(()=>{if(!EM.on){mapNews();req()}if(!$('nwV').hidden)nwR()}),300000);
+    newsLoad().then(()=>{if(!EM.on&&LIVE.on){mapNews();req();if(!$('nwV').hidden)nwR()}}).catch(()=>{});setInterval(()=>newsLoad().then(()=>{if(!EM.on){mapNews();req()}if(!$('nwV').hidden)nwR()}),300000);
     mk=MK[0];buildGrp();lvSync();$('bU').textContent=mk.s;
     await liveGen();hB=bars;hN=news;
     wsOpen();header();ticket();renderBook();renderTbl();homeTick();hreq();
@@ -1696,7 +1696,7 @@ function wsOpen(){
 function wsCoin(coin){LIVE.coinSubs.forEach(x=>wsSend({method:'unsubscribe',subscription:x}));LIVE.book=false;trades=[];
   LIVE.coinSubs=[{type:'l2Book',coin},{type:'trades',coin},{type:'candle',coin,interval:IV[tf]}];LIVE.coinSubs.forEach(x=>wsSend({method:'subscribe',subscription:x}))}
 function liveTick(){
-  const b=last();if(b&&mk.p){b.c=mk.p;b.h=Math.max(b.h,b.c);b.l=Math.min(b.l,b.c)}
+  const b=last();if(b&&mk.p&&bars.coin===mk.s){b.c=mk.p;b.h=Math.max(b.h,b.c);b.l=Math.min(b.l,b.c)}
   if(!LIVE.book)mkBook();renderBook();header();ticket();if(tab==='pos'||tab==='ord')renderTbl();else tabsR();req();
 }
 async function ctxPoll(){try{const[meta,ctx]=await hl({type:'metaAndAssetCtxs'});meta.universe.forEach((u,i)=>{const m=mkOf(u.name),c=ctx[i];if(!m)return;m.o24=+c.prevDayPx||m.o24;m.vol=+c.dayNtlVlm||m.vol;m.oi=(+c.openInterest||0)*m.p;m.fu=(+c.funding||0)*100;m.or=(+c.oraclePx||m.p)/m.p});

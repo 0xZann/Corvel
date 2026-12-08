@@ -24,7 +24,7 @@ const pick = (s, tag) => {
 
 async function feed([url, source]) {
   try {
-    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 CorvelNews/1.0' } });
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 CorvelNews/1.0' }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return [];
     const xml = await r.text();
     return xml.split(/<item[\s>]/i).slice(1).map(it => {
