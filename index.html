@@ -158,10 +158,9 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <div class="hnr"><a class="hla" href="#trade">Launch app<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><button class="hb" id="hb" aria-label="Menu" aria-expanded="false" aria-controls="mm"><svg class="hbi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><b>Menu</b><i class="wdot" id="hbDot" hidden></i></button></div>
 </header>
 <div class="mm" id="mm" hidden>
-  <nav class="sec" aria-label="Sections"><button data-to="hTr">Trending</button><button data-to="hSt">Stocks</button><button data-to="hMk">Markets</button><button data-to="hFt">Product</button><button data-to="hHow">How it works</button><button data-to="hFaq">FAQ</button></nav>
-  <hr class="sec">
-  <div class="two"><a class="mbtn" href="#swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>Swap</a><a class="mbtn pr" href="#trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>Trade</a></div>
-  <hr>
+  <i class="grab" aria-hidden="true"></i>
+  <p class="mmt">Go to</p>
+  <nav class="mrows" aria-label="App"><a href="#trade"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><span class="mt"><b>Trade</b><small>Perps with news on the chart</small></span><svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><a href="#swap"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg></span><span class="mt"><b>Swap</b><small>Any token on Base</small></span><svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><a href="#stocks"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/></svg></span><span class="mt"><b>Stocks</b><small>Verified tokenized stocks</small></span><svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><a href="#portfolio"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><span class="mt"><b>Portfolio</b><small>Balances, positions, fills</small></span><svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><a href="#news"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg></span><span class="mt"><b>News</b><small>Headlines and movers</small></span><svg class="ar" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a></nav>
   <div class="wbox" id="mmW"></div>
 </div>
 <div class="top2">
@@ -491,6 +490,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .pin .r{display:flex;justify-content:space-between;border-top:1px solid var(--ln);padding-top:8px;font-size:13px}
 .pin .x{position:absolute;right:6px;top:6px;border:0;background:none;color:var(--mu);width:28px;height:28px;border-radius:5px}
 </style>
+<div class="mtabs" id="mtabs" role="tablist"><button data-p="chart" aria-pressed="true">Chart</button><button data-p="book" aria-pressed="false">Order book</button><button data-p="acct" aria-pressed="false">Positions</button></div>
 <section class="box chart" aria-label="Chart">
   <div class="tb" id="tb">
     <button data-tf="1">1m</button><button data-tf="5" aria-pressed="true">5m</button><button data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button><button data-tf="1440">1D</button>
@@ -604,7 +604,9 @@ input[type=range]{width:100%;accent-color:var(--ac);height:28px;margin:0}
 .tki::before{content:attr(data-l);position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:.45em;color:#fff;background:linear-gradient(135deg,#3a3a42,#1c1c21)}
 .tki>svg{position:relative;z-index:1}.tki>img{z-index:2}
 </style>
-<aside class="box form" aria-label="Order ticket">
+<div class="mbar"><button class="b" data-side="buy">Long</button><button class="s" data-side="sell">Short</button></div>
+<div class="shade" id="tshade"></div>
+<aside class="box form" aria-label="Order ticket"><div class="fsh"><b id="fshT">New order</b><button class="ic" id="fshX" aria-label="Close">✕</button></div>
   <div id="elyPanel">
     <div class="ept"><span id="epIc"></span><div><b id="epSym">—</b><small id="epName"></small></div></div>
     <div class="sd"><button class="b" id="epB" aria-pressed="true">Buy</button><button class="s" id="epS" aria-pressed="false">Sell</button></div>
@@ -783,7 +785,8 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
     <button class="swb" id="swB" disabled>Enter an amount</button>
     <div class="pp" id="pp" hidden><span id="ppT"></span><a href="#trade" id="ppA">Trade perp</a></div>
   </section>
-  <aside class="sid">
+  <button class="sdt" id="sdt" aria-expanded="false">Pool, wallet and recent swaps<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+  <aside class="sid" id="sid">
     <section class="box"><h3 id="plT">Pool</h3>
       <div class="kv"><span>Liquidity</span><span class="n" id="plL">—</span></div>
       <div class="kv"><span>24h volume</span><span class="n" id="plV">—</span></div>
@@ -904,6 +907,7 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
 
 <main id="nwV" hidden><div class="pv">
   <div class="pvh"><div><h1>What's moving on <em>Base</em></h1><p>Tokens ranked by mentions and price action over the last 24 hours.</p></div><span class="chip2"><span style="width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up)"></span>Updated live · demo data</span></div>
+  <div class="nfl" id="nfl"></div>
   <div class="trend" id="trend"></div>
   <div class="pg2">
     <section class="box pane2"><h3>Latest news <small>Tap a headline to see it on the chart</small></h3><ul class="nf" id="nfeed"></ul></section>
@@ -977,6 +981,80 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
   <button class="mbtn pr" id="rkGo" disabled>Continue</button>
 </div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<style>
+/* ===== Corvel layout v2 ===== */
+/* menu sheet */
+.mm{top:auto;bottom:0;left:0;right:0;width:100%;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));background:#0D0F12;box-shadow:0 0 0 100vmax rgba(0,0,0,.6);animation:mmUp .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes mmUp{from{transform:translateY(40px);opacity:0}}
+@media(min-width:761px){.mm{left:auto;right:16px;top:72px;bottom:auto;width:380px;border-radius:8px;box-shadow:0 24px 60px rgba(0,0,0,.7)}.mm .grab{display:none}}
+.mm .grab{display:block;width:40px;height:4px;border-radius:4px;background:#2A2F38;margin:2px auto 10px}
+.mmt{margin:4px 2px 6px;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.mrows{display:grid;margin-bottom:12px}
+.mrows a{display:grid;grid-template-columns:40px 1fr 16px;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none}
+.mrows a:last-child{border-bottom:0}
+.mrows .mi{width:40px;height:40px;border-radius:8px;display:grid;place-items:center;background:rgba(0,82,255,.12);color:var(--ac2)}
+.mrows .mi svg{width:20px;height:20px}
+.mrows b{display:block;font-size:16px}.mrows small{color:var(--mu);font-size:13px}
+.mrows .ar{width:14px;height:14px;color:var(--mu)}
+.mm .wbox .mbtn{height:50px}
+/* trade: desktop ticket on the left */
+.g{grid-template-columns:304px minmax(0,1fr) 272px;grid-template-areas:"form bar bar" "form chart book" "form acct acct"}
+@media(max-width:1180px){.g{grid-template-columns:304px minmax(0,1fr);grid-template-areas:"bar bar" "form chart" "form book" "acct acct"}}
+.mtabs,.mbar,.fsh,.shade{display:none}
+@media(max-width:720px){
+  .g{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "tabs" "chart" "book" "acct";padding-bottom:84px}
+  .bar{flex-wrap:wrap;gap:10px 18px;padding:14px}
+  .bar .sym{font-size:20px}
+  .bar .st b{font-size:13px}
+  .mtabs{grid-area:tabs;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ln);border-radius:6px;overflow:hidden;background:var(--pn)}
+  .mtabs button{height:42px;border:0;background:none;color:var(--mu);font-weight:600;font-size:14px;border-right:1px solid var(--ln)}
+  .mtabs button:last-child{border-right:0}
+  .mtabs button[aria-pressed=true]{color:var(--ink);background:var(--pn2);box-shadow:inset 0 -2px 0 var(--ac)}
+  #term[data-p=chart] .book,#term[data-p=chart] .acct,#term[data-p=book] .chart,#term[data-p=book] .acct,#term[data-p=acct] .chart,#term[data-p=acct] .book{display:none}
+  #term[data-p=acct] .acct{display:block}
+  .mbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(8,9,11,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--ln)}
+  .mbar button{height:50px;border:0;border-radius:6px;font-weight:700;font-size:16px}
+  .mbar .b{background:var(--up);color:#03140E}.mbar .s{background:var(--dn);color:#fff}
+  .form{display:none;position:fixed!important;left:0;right:0;bottom:0;top:auto!important;z-index:60;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0!important;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+  #term.sheet .form{display:flex;animation:mmUp .28s cubic-bezier(.2,.9,.3,1)}
+  #term.sheet .shade{display:block;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6)}
+  .fsh{display:flex;justify-content:space-between;align-items:center}
+  .fsh b{font-size:17px}
+  .fsh .ic{border:0;background:var(--pn2);width:34px;height:34px;border-radius:6px;color:var(--mu)}
+}
+/* swap: one column */
+.swv{grid-template-columns:minmax(0,500px);justify-content:center}
+.swh{text-align:left}
+.swh h1{font-size:clamp(34px,4vw,46px)!important}
+.swh p{margin:8px 0 0!important}
+.sdt{display:flex;justify-content:space-between;align-items:center;width:100%;height:48px;padding:0 14px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);color:var(--ink);font-weight:600;font-size:14px}
+.sdt svg{width:12px;height:12px;transition:transform .25s}
+.sdt[aria-expanded=true] svg{transform:rotate(180deg)}
+.sid{display:none}
+.sid.open{display:grid}
+.swc{padding:18px}
+.leg2{border-radius:6px}
+/* portfolio: big balance + strip */
+#pfV .pvh{display:grid;grid-template-columns:1fr;gap:4px;padding:22px;border:1px solid var(--ln);border-radius:6px;background:linear-gradient(135deg,rgba(0,82,255,.16),rgba(15,17,20,.9) 55%)}
+#pfV .pvh>div:last-child{text-align:left!important;order:-1}
+#pfV .pvh .big{font:600 clamp(40px,6vw,64px)/1 "IBM Plex Mono",monospace}
+#pfV .pvh h1{font-size:14px!important;font-family:"IBM Plex Mono",monospace!important;font-weight:500!important;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin-top:14px!important}
+.kpis{gap:0;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.kpis .kpi{border:0;border-right:1px solid var(--ln);border-radius:0}
+.kpis .kpi:last-child{border-right:0}
+@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}.kpis .kpi:nth-child(2){border-right:0}.kpis .kpi:nth-child(-n+2){border-bottom:1px solid var(--ln)}}
+#pfV .pg2{grid-template-columns:minmax(0,1fr)}
+/* news: filter, feed first, trending as a row */
+#nwV .pv{display:flex;flex-direction:column}
+#nwV .pvh{order:0}#nwV .nfl{order:1}#nwV .pg2{order:2}#nwV .trend{order:3}
+#nwV .pvh h1{font-size:clamp(34px,4vw,46px)!important}
+.nfl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.nfl button{flex:none;height:34px;padding:0 14px;border-radius:6px;border:1px solid var(--ln);background:var(--pn);color:var(--mu);font:500 13px "IBM Plex Mono",monospace}
+.nfl button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+#nwV .pg2{grid-template-columns:minmax(0,1fr)}
+#nwV .trend{display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory;padding-bottom:4px}
+#nwV .trend .tc{flex:0 0 250px;scroll-snap-align:start}
+</style>
 <style>
 /* ---------- Corvel layout (different structure from Pythia) ---------- */
 .hn{grid-template-columns:auto 1fr auto;gap:28px;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -2004,6 +2082,22 @@ document.addEventListener('click',async e=>{const c=e.target.closest('[data-stcp
     await swLoad();let t=TK.find(k=>(k.addr||'').toLowerCase()===x.addr.toLowerCase());if(!t){t={s:x.s,n:x.n,c:'#0052FF',tag:'Verified',liq:0,v:0,addr:x.addr,p:(STX.d[x.addr.toLowerCase()]||{}).p||0};TK.push(t);WB[t.s]=WB[t.s]||0}
     tB=t;tA=TK.find(k=>k.s==='USDC')||TK[0];$('amtA').value='';go('swap')}});
 stHome();
+
+
+/* ===== Corvel layout behaviour ===== */
+(function(){
+  const term=$('term');term.dataset.p='chart';
+  $('mtabs').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;term.dataset.p=b.dataset.p;[...$('mtabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));if(b.dataset.p==='chart')req();if(b.dataset.p==='acct')renderTbl()};
+  const open=s=>{if(s)setSide(s);$('fshT').textContent=EM.on?'Buy or sell':(s==='sell'?'Short ':'Long ')+mk.s;term.classList.add('sheet')},close=()=>term.classList.remove('sheet');
+  term.querySelector('.mbar').onclick=e=>{const b=e.target.closest('[data-side]');if(b)open(EM.on?null:b.dataset.side)};
+  $('fshX').onclick=close;$('tshade').onclick=close;addEventListener('hashchange',close);
+  $('sdt').onclick=()=>{const o=$('sdt').getAttribute('aria-expanded')!=='true';$('sdt').setAttribute('aria-expanded',o);$('sid').classList.toggle('open',o)};
+  let nf='';const nfR=()=>{const F=nwR.feed||[],coins=[...new Set(F.map(x=>x.s).filter(Boolean))].slice(0,8);
+    $('nfl').innerHTML=['',...coins].map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===nf}">${c?esc(c):'All'}</button>`).join('');
+    $('nfeed').querySelectorAll('[data-fi]').forEach(li=>{const x=F[+li.dataset.fi];li.hidden=!!nf&&(!x||x.s!==nf)})};
+  $('nfl').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;nf=b.dataset.c;nfR()};
+  const _nw=nwR;nwR=function(){_nw();nfR()};
+})();
 
 const VIEWS=['home','trade','swap','stocks','portfolio','news','terms','privacy'];
 const PATHMODE=!!window.CORVEL_CONFIG&&CFG.routing!=='hash'&&/^https?:$/.test(location.protocol);
