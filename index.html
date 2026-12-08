@@ -155,7 +155,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 <header class="hn">
   <a class="logo" href="#home"><img src="logo.svg" alt="" width="30" height="30">Corvel</a>
   <nav class="pills" aria-label="Sections"><span class="ind" aria-hidden="true"></span><button data-to="hTr">Trending</button><button data-to="hSt">Stocks</button><button data-to="hMk">Markets</button><button data-to="hFt">Product</button><button data-to="hHow">How it works</button><button data-to="hFaq">FAQ</button></nav>
-  <div class="hnr"><button class="hb" id="hb" aria-label="Menu" aria-expanded="false" aria-controls="mm"><span></span><span></span><span></span><i class="wdot" id="hbDot" hidden></i></button></div>
+  <div class="hnr"><a class="hla" href="#trade">Launch app<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a><button class="hb" id="hb" aria-label="Menu" aria-expanded="false" aria-controls="mm"><svg class="hbi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><b>Menu</b><i class="wdot" id="hbDot" hidden></i></button></div>
 </header>
 <div class="mm" id="mm" hidden>
   <nav class="sec" aria-label="Sections"><button data-to="hTr">Trending</button><button data-to="hSt">Stocks</button><button data-to="hMk">Markets</button><button data-to="hFt">Product</button><button data-to="hHow">How it works</button><button data-to="hFaq">FAQ</button></nav>
@@ -164,7 +164,6 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <hr>
   <div class="wbox" id="mmW"></div>
 </div>
-<div class="tk2" aria-label="Live prices"><div class="tt n" id="tt"></div></div>
 <div class="top2">
 
 <section class="hw hero">
@@ -173,6 +172,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <p class="lead">Chart, order book and the headline that moved the candle, all on one screen. You sign every order in your own wallet and it fills on Hyperliquid. Your funds never sit with us.</p>
   <div class="cta"><a class="la" href="#trade">Start trading</a><a class="gh" href="#swap" style="color:inherit;text-decoration:none">Swap on Base</a><small>No sign-up. Your wallet is the account.</small></div>
   <div class="caw tokbar" hidden aria-label="Official token contract address"><b class="tsym">$TOKEN</b><span class="ok">Official</span><code class="pyca"></code><button type="button" class="cacp">Copy CA</button></div>
+  <aside class="board" aria-label="Live markets"><div class="bh"><span><i></i>Live markets</span><a href="#trade">Open terminal</a></div><div id="brd"></div></aside>
   <div class="shot rv" style="--i:2" aria-label="Live preview of the chart with news pins">
     <div class="sb2"><b id="hpSym">ETH-USD</b><span class="n" id="hpPx">—</span><span class="n" id="hpCh">—</span><span class="mu">5m · news pins on</span></div>
     <div class="hf" id="hf"><canvas id="hc"></canvas><div class="co c1" id="co1"></div><div class="co c2" id="co2"></div></div>
@@ -285,6 +285,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 .pow .mu{font-size:14px;margin-right:4px}
 .chip3{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:rgba(13,15,18,.7);display:inline-flex;align-items:center;font-weight:600;font-size:14px;color:#D4D4D8}
 </style>
+<div class="tk2" aria-label="Live prices"><div class="tt n" id="tt"></div></div>
 <section class="hw hs" id="hStats" style="padding-top:clamp(20px,3vw,40px)">
   <div class="stats">
     <div class="rv"><span class="sl2">24h volume</span><b id="sVol">—</b><small>across listed markets</small></div>
@@ -977,6 +978,61 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
 </div></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <style>
+/* ---------- Corvel layout (different structure from Pythia) ---------- */
+.hn{grid-template-columns:auto 1fr auto;gap:28px;border-bottom:1px solid rgba(255,255,255,.06)}
+.hn .pills{justify-self:start;background:none;border:0;box-shadow:none;padding:0;gap:0}
+.hn .pills .ind{display:none}
+.hn .pills>button{height:64px;border-radius:0;padding:0 14px;font-size:14px;color:var(--mu);border-bottom:2px solid transparent}
+.hn .pills>button:hover{color:var(--ink);border-bottom-color:var(--ac)}
+.hla{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:6px;background:var(--ac);color:#fff;font-weight:600;font-size:14px;text-decoration:none}
+.hla svg{width:13px;height:13px}
+.hla:hover{background:#1A63FF}
+.hb{width:auto;height:38px;padding:0 12px;border-radius:6px;display:flex;align-items:center;gap:8px;background:transparent}
+.hb b{font-size:14px;font-weight:600}
+.hbi{width:14px;height:14px;fill:currentColor;transition:transform .3s}
+.hb[aria-expanded=true] .hbi{transform:rotate(45deg)}
+.hb .wdot{top:-3px;right:-3px}
+@media(min-width:761px){.hb{display:none}}
+@media(max-width:760px){.hla{display:none}}
+.nav{grid-template-columns:auto 1fr auto;border-bottom:1px solid var(--ln)}
+.nav .pills{justify-self:start;background:none;border:0;box-shadow:none;padding:0;gap:0}
+.nav .pills .ind{display:none}
+.nav .pills>a{height:60px;border-radius:0;padding:0 14px;border-bottom:2px solid transparent}
+.nav .pills>a svg{display:none}
+.nav .pills>a[aria-current]{border-bottom-color:var(--ac);color:var(--ink)}
+@media(max-width:760px){.nav .pills>a{height:44px}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 380px;column-gap:48px;align-items:start}
+.hero>*{grid-column:1}
+.hero .board{grid-column:2;grid-row:1/span 5;align-self:center}.hero .pill{justify-self:start}
+.hero .shot{grid-column:1/-1}
+@media(max-width:1000px){.hero{grid-template-columns:minmax(0,1fr)}.hero .board{grid-column:1;grid-row:auto;margin-top:24px}}
+.board{border:1px solid var(--ln);border-radius:6px;background:rgba(15,17,20,.85)}
+.board .bh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ln);font:500 12px "IBM Plex Mono",monospace;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+.board .bh i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:8px;box-shadow:0 0 0 3px rgba(34,201,154,.16)}
+.board .bh a{color:var(--ac2);text-decoration:none;text-transform:none;letter-spacing:0}
+.br{position:relative;display:grid;grid-template-columns:1fr auto 76px;gap:12px;align-items:center;padding:13px 14px;border-bottom:1px solid var(--ln);color:var(--ink);text-decoration:none}
+.br:last-child{border-bottom:0}
+.br:hover{background:var(--pn2)}
+.br b{font-size:15px}.br b small{display:block;color:var(--mu);font:500 11px "IBM Plex Mono",monospace;margin-top:2px}
+.br .n:last-of-type{text-align:right}
+.br i{position:absolute;left:0;bottom:0;height:2px;width:var(--w)}.br i.u{background:var(--up)}.br i.d{background:var(--dn)}
+.tk2{border-top:1px solid var(--ln);border-bottom:1px solid var(--ln);background:var(--pn);mask-image:none;margin-top:0}
+.stats{gap:0;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.stats>div{border:0;border-radius:0;background:none;border-right:1px solid var(--ln)}
+.stats>div:last-child{border-right:0}
+@media(max-width:820px){.stats>div:nth-child(2){border-right:0}.stats>div:nth-child(-n+2){border-bottom:1px solid var(--ln)}}
+.apps{grid-template-columns:minmax(0,1fr);gap:0;border-top:1px solid var(--ln)}
+.app{grid-template-columns:52px 180px minmax(0,1fr) auto;align-items:center;gap:20px;border:0;border-bottom:1px solid var(--ln);border-radius:0;background:none;padding:22px 4px}
+.app:hover{background:var(--pn);transform:none}
+.app .ai{margin:0}
+.app em{margin:0}
+@media(max-width:700px){.app{grid-template-columns:44px minmax(0,1fr);gap:6px 14px}.app .ai{grid-row:span 2}.app span:not(.ai),.app em{grid-column:2}}
+.trm{gap:0;border:1px solid var(--ln);border-radius:6px;overflow:hidden}
+.tm2{border:0;border-radius:0;border-right:1px solid var(--ln);background:var(--pn)}
+.tm2:last-child{border-right:0}
+@media(max-width:820px){.tm2{border-right:0;border-bottom:1px solid var(--ln)}.tm2:last-child{border-bottom:0}}
+</style>
+<style>
 /* ---------- Corvel skin: flat, square, one blue ---------- */
 #home,#app{position:relative;z-index:1}
 #home::before{opacity:.55}
@@ -1392,8 +1448,8 @@ function homeTrend(){let L;
 function homeTick(){if(!homeTick.k||homeTick.k++%5===0){homeTick.k=homeTick.k||1;try{homeStats();homeTrend()}catch(e){}}const m=MK[0];$('hpSym').textContent=m.s+'-USD';if(!hB.length)return;const b=hB[hB.length-1];b.c=m.p;b.h=Math.max(b.h,b.c);b.l=Math.min(b.l,b.c);const ch=(m.p-m.o24)/m.o24*100;
   $('hpPx').textContent=f(m.p,m.d);$('hpCh').textContent=sgn(ch)+'%';$('hpCh').className='n '+(ch>=0?'up':'dn');
   if(!homeTick.t||homeTick.t++%10===0){ticker();homeTick.t=homeTick.t||1}
-  $('hmt').innerHTML=MK.map((m,i)=>{const c=(m.p-m.o24)/m.o24*100,fl=m.p>lastHm[i]?'fl-u':m.p<lastHm[i]?'fl-d':'';lastHm[i]=m.p;return`<tr class="${fl}"><td><b>${esc(m.s)}-USD</b></td><td class="n">${f(m.p,m.d)}</td><td class="n ${c>=0?'up':'dn'}">${sgn(c)}%</td><td class="n">${cmp(m.vol)}</td><td class="n">${m.mx}x</td><td><a class="tr" href="#trade" data-mk="${i}">Trade</a></td></tr>`}).join('');hreq()}
-$('hmt').addEventListener('click',e=>{const a=e.target.closest('[data-mk]');if(a)switchMk(MK[+a.dataset.mk])});
+  $('brd').innerHTML=MK.slice(0,5).map((m,i)=>{const c=(m.p-m.o24)/m.o24*100;return`<a class="br" href="#trade" data-mk="${i}"><b>${esc(m.s)}<small>PERP · ${m.mx}x</small></b><span class="n">${f(m.p,m.d)}</span><span class="n ${c>=0?'up':'dn'}">${sgn(c)}%</span><i style="--w:${Math.min(100,Math.abs(c)*8+6).toFixed(0)}%" class="${c>=0?'u':'d'}"></i></a>`}).join('');$('hmt').innerHTML=MK.map((m,i)=>{const c=(m.p-m.o24)/m.o24*100,fl=m.p>lastHm[i]?'fl-u':m.p<lastHm[i]?'fl-d':'';lastHm[i]=m.p;return`<tr class="${fl}"><td><b>${esc(m.s)}-USD</b></td><td class="n">${f(m.p,m.d)}</td><td class="n ${c>=0?'up':'dn'}">${sgn(c)}%</td><td class="n">${cmp(m.vol)}</td><td class="n">${m.mx}x</td><td><a class="tr" href="#trade" data-mk="${i}">Trade</a></td></tr>`}).join('');hreq()}
+$('hmt').addEventListener('click',e=>{const a=e.target.closest('[data-mk]');if(a)switchMk(MK[+a.dataset.mk])});$('brd').addEventListener('click',e=>{const a=e.target.closest('[data-mk]');if(a)switchMk(MK[+a.dataset.mk])});
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:'smooth',block:'start'}));
 document.querySelectorAll('.hs').forEach(s=>s.style.scrollMarginTop='64px');
 /* ---------- effects ---------- */
