@@ -169,7 +169,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
   <h1 class="rv" style="--i:1">Perps for the<br><em>Base</em> wallet.</h1>
   <div class="xrow rv" style="--i:2">
     <p>Long or short with the order book, the chart and the headline that moved it on one screen. Every order is signed by you. Your funds never sit with us.</p>
-    <div class="xcta"><a class="xbtn" href="#trade">Start trading<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a class="xlink" href="#stocks">Browse verified stocks</a></div>
+    <div class="xcta"><a class="xbtn" href="#trade">Start trading<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a><a class="xbtn2" href="#stocks">Browse verified stocks</a></div>
   </div>
   <div class="xstage rv" style="--i:3">
     <div class="shot" aria-label="Live chart with news pins">
@@ -891,6 +891,11 @@ tr[aria-current=true] td{background:color-mix(in srgb,var(--ac) 10%,transparent)
 #home .tm2 .nm small{color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 #home .tm2 .pr{text-align:right}#home .tm2 .pr b{display:block;font:400 15px "Space Mono",monospace}
 #home .tm2 .rk{font:400 34px/1 "Instrument Serif","Crimson Text",serif;color:#3A404B;width:30px}
+.xbtn2{display:inline-flex;align-items:center;height:52px;padding:0 24px;border-radius:999px;border:1px solid #3A404B;color:var(--ink);font-weight:600;font-size:15px;text-decoration:none;transition:border-color .2s,background .2s}
+.xbtn2:hover{border-color:var(--ac2);background:rgba(77,134,255,.08)}
+.xcta{gap:12px}
+.xstage .sb2{flex-wrap:nowrap}.xstage .sb2 .mu{white-space:nowrap}
+@media(max-width:520px){.xstage .sb2 .mu{display:none}.xcta{flex-direction:column;align-items:stretch;width:100%}.xcta a{justify-content:center}}
 /* serif headings inside the app too */
 .pvh h1,.swh h1,#stV h1{font-family:"Instrument Serif","Crimson Text",Georgia,serif!important;font-weight:400!important;letter-spacing:-.02em}
 .pvh h1 em,.swh h1 em{font-style:italic!important}
@@ -1414,7 +1419,7 @@ function hdraw(){
   const r=hc.getBoundingClientRect(),W=r.width,Hh=r.height;if(!W)return;const dpr=Math.min(devicePixelRatio||1,2);
   hc.width=W*dpr;hc.height=Hh*dpr;hx.setTransform(dpr,0,0,dpr,0,0);hx.clearRect(0,0,W,Hh);
   const C={ln:col('--ln'),mu:col('--mu'),up:col('--up'),dn:col('--dn'),ac:col('--ac2'),pn:col('--pn')};
-  const RA=W<520?50:64,PW=W-RA,sp=W<520?5:8,vis=Math.min(hB.length,Math.floor(PW/sp)),off=hB.length-vis,bs=hB.slice(off),top=20,bot=Hh-34;
+  hx.font='11px "Space Mono",monospace';const RA=Math.max(W<520?50:64,Math.ceil(hx.measureText(f(MK[0].p,MK[0].d)).width)+16),PW=W-RA,sp=W<520?5:8,vis=Math.min(hB.length,Math.floor(PW/sp)),off=hB.length-vis,bs=hB.slice(off),top=20,bot=Hh-34;
   let hi=-Infinity,lo=Infinity;bs.forEach(b=>{hi=Math.max(hi,b.h);lo=Math.min(lo,b.l)});const pd=(hi-lo)*.08;hi+=pd;lo-=pd;if(!(hi>lo)){hi=(hi||1)*1.001;lo=(lo||1)*.999}
   const y=v=>top+(hi-v)/(hi-lo)*(bot-top),xi=i=>(i-off)*sp+sp/2;
   hx.font='11px "Space Mono",monospace';const st=niceStep((hi-lo)/5);
