@@ -373,6 +373,14 @@ html.ld .hgrid .rv,html.ld .hgrid .orbit{opacity:0!important;transform:translate
 .hgrid .bpill{transition-delay:.15s}.hgrid h1{transition-delay:.25s}.hgrid .lede{transition-delay:.38s}.hgrid .hcta{transition-delay:.48s}.hgrid .fine{transition-delay:.56s}.hgrid .orbit{transition-delay:.3s}
 html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s,transform .8s .2s,background .3s,border-color .3s}
 @media(prefers-reduced-motion:reduce){.ci{display:none}}
+
+.pay{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--mu)}
+#paB{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px 0 6px;border:1px solid var(--ln2);border-radius:999px;background:var(--pn2);color:var(--ink);cursor:pointer}
+#paB .tki{width:22px;height:22px;font-size:8px}#paB b{font-size:13px}#paB svg{width:12px;height:12px;color:var(--mu)}
+.paM{position:absolute;right:0;top:40px;z-index:40;width:min(270px,calc(100vw - 40px));max-height:330px;overflow:auto;padding:6px;border:1px solid var(--ln2);border-radius:12px;background:#0D1016;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.paM button{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;cursor:pointer}
+.paM button:hover,.paM button[aria-current]{background:var(--pn2)}.paM .tki{width:30px;height:30px}
+.paM b{display:block;font-size:14px}.paM small{display:block;color:var(--mu);font-size:11px}.paM em{font:400 12px var(--mono);font-style:normal;color:var(--mu)}
 </style>
 </head>
 <body>
@@ -460,6 +468,7 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
     <div class="fx"><b id="fxT">Trade</b><button id="fxX" aria-label="Close">✕</button></div>
     <div class="side"><button class="b" data-s="buy" aria-pressed="true">Buy</button><button class="s" data-s="sell" aria-pressed="false">Sell</button></div>
     <div class="frm">
+     <div class="pay"><span id="paK">Pay with</span><button type="button" id="paB" aria-haspopup="listbox"></button><div class="paM" id="paM" hidden></div></div>
      <div class="fl"><span id="balL">ETH balance</span><span class="n" id="bal">—</span></div>
      <div class="amt"><input id="amt" inputmode="decimal" placeholder="0.0" autocomplete="off"><span id="amtU">ETH</span></div>
      <div class="qk" id="qk"></div>

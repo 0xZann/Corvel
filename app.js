@@ -5,6 +5,14 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+const PAY = [
+  { sym: 'ETH', img: '/tok/ETH.png', name: 'Ether', addr: NATIVE, dec: 18, q: null, usd: 'eth' },
+  { sym: 'USDC', img: '/tok/USDC.png', name: 'USD Coin', addr: '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', dec: 6, q: [5, 10, 50, 100], usd: 1 },
+  { sym: 'WETH', img: '/tok/WETH.png', name: 'Wrapped Ether', addr: '0x4200000000000000000000000000000000000006', dec: 18, q: null, usd: 'eth' },
+  { sym: 'USDbC', img: '/tok/USDbC.png', name: 'Bridged USDC', addr: '0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca', dec: 6, q: [5, 10, 50, 100], usd: 1 },
+  { sym: 'DAI', img: '/tok/DAI.png', name: 'Dai', addr: '0x50c5725949a6f0c72e6c4a641f24049a917db0cb', dec: 18, q: [5, 10, 50, 100], usd: 1 },
+  { sym: 'cbBTC', name: 'Coinbase BTC', addr: '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf', dec: 8, q: [0.0001, 0.0005, 0.001, 0.005], usd: 0 },
+];
 const WETH = '0x4200000000000000000000000000000000000006';
 const QUOTES = new Set([WETH, '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', '0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca', '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf', '0x50c5725949a6f0c72e6c4a641f24049a917db0cb'].map(a => a.toLowerCase()));
 const RPC = CFG.baseRpc || 'https://mainnet.base.org';
@@ -233,7 +241,7 @@ addEventListener('resize', () => { if (VIEW === 'home') drawCandles($('hc'), hom
 setInterval(() => { if (VIEW === 'home' && !document.hidden) { homeT = 0; homeLoad() } }, 60000);
 
 /* ---------- TRADE ---------- */
-const S = { list: 'trending', rows: [], tok: null, pool: null, tf: '15m', bars: [], trades: [], side: 'buy', slip: ls.get('slip', CFG.slippageBps), bal: { eth: 0n, tok: 0n }, q: null, qSeq: 0, sec: null, busy: false };
+const S = { list: 'trending', rows: [], tok: null, pool: null, tf: '15m', bars: [], trades: [], side: 'buy', slip: ls.get('slip', CFG.slippageBps), bal: { base: 0n, tok: 0n }, base: null, q: null, qSeq: 0, sec: null, busy: false };
 let termReady = false;
 function termInit() {
   if (termReady) { listLoad(); return } termReady = true;
@@ -246,6 +254,9 @@ function termInit() {
   document.querySelector('#pfm .side').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setSide(b.dataset.s) };
   document.querySelector('.mbar').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; if (!S.tok) { setP('list'); return } setSide(b.dataset.s); $('fxT').textContent = (S.side === 'buy' ? 'Buy ' : 'Sell ') + S.tok.sym; $('term').classList.add('sheet') };
   $('fxX').onclick = $('shade').onclick = () => $('term').classList.remove('sheet');
+  $('paB').onclick = e => { e.stopPropagation(); const m = $('paM'); m.hidden = !m.hidden; if (!m.hidden) payUI() };
+  $('paM').onclick = e => { const b = e.target.closest('[data-pi]'); if (b) setBase(+b.dataset.pi) };
+  document.addEventListener('click', e => { if (!e.target.closest('#paM,#paB')) $('paM').hidden = true });
   $('qk').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; if (S.side === 'buy') $('amt').value = b.dataset.v; else { const v = S.bal.tok * BigInt(b.dataset.v) / 100n; $('amt').value = fromUnits(v, S.tok.dec) } requote() };
   document.querySelector('.slp').onclick = e => { const b = e.target.closest('[data-sl]'); if (!b) return; S.slip = +b.dataset.sl; ls.set('slip', S.slip); slipUI(); requote() };
   $('amt').oninput = requote; $('go').onclick = execute;
@@ -330,26 +341,36 @@ async function loadSafety() {
       + row('Liquidity locked', j.lpLocked >= .9, (j.lpLocked * 100).toFixed(0) + '%', j.lpLocked >= .5) + row('Top 10 holders', j.top10 <= .3, (j.top10 * 100).toFixed(1) + '%', j.top10 <= .5) + `<div class="sfr"><span>Holders</span><b class="n">${num(j.holders)}</b></div>`;
   } catch (e) { if (t === S.tok) $('sf').innerHTML = `<div class="emp">${esc(e.message || 'Safety data unavailable.')}</div>` }
 }
+const isNat = b => b.addr === NATIVE;
+function baseUsd(b) { b = b || S.base; return b.usd === 'eth' ? ethUsd() : b.usd === 1 ? 1 : 0 }
+function payUI() {
+  const b = S.base; $('paK').textContent = S.side === 'buy' ? 'Pay with' : 'Receive in';
+  $('paB').innerHTML = ic(b.sym, b.img || '') + `<b>${esc(b.sym)}</b><svg viewBox="0 0 12 12"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  $('paM').innerHTML = PAY.map((x, i) => `<button data-pi="${i}" ${x === b ? 'aria-current="true"' : ''}>${ic(x.sym, x.img || '')}<span><b>${esc(x.sym)}</b><small>${esc(x.name)}</small></span><em id="pb${i}"></em></button>`).join('');
+  if (wallet) PAY.forEach((x, i) => (isNat(x) ? ethBal(wallet) : erc20Bal(x.addr, wallet)).then(v => { const e = $('pb' + i); if (e) e.textContent = v > 0n ? num(fromUnits(v, x.dec), 4) : '' }).catch(() => {}));
+}
+function setBase(i) { S.base = PAY[i] || PAY[0]; ls.set('base', S.base.sym); $('paM').hidden = true; S.bal.base = 0n; setSide(S.side); balRefresh() }
 function setSide(s) {
   S.side = s; document.querySelectorAll('#pfm .side [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
   const sym = S.tok ? S.tok.sym : 'token';
-  $('amtU').textContent = s === 'buy' ? 'ETH' : sym; $('balL').textContent = (s === 'buy' ? 'ETH' : sym) + ' balance';
-  $('qk').innerHTML = s === 'buy' ? CFG.quickBuy.slice(0, 4).map(v => `<button data-v="${v}">${v}</button>`).join('') : [25, 50, 75, 100].map(v => `<button data-v="${v}">${v}%</button>`).join('');
+  if (!S.base) S.base = PAY.find(x => x.sym === ls.get('base', 'ETH')) || PAY[0]; const B = S.base;
+  $('amtU').textContent = s === 'buy' ? B.sym : sym; $('balL').textContent = (s === 'buy' ? B.sym : sym) + ' balance'; payUI();
+  $('qk').innerHTML = s === 'buy' ? (B.q || CFG.quickBuy).slice(0, 4).map(v => `<button data-v="${v}">${v}</button>`).join('') : [25, 50, 75, 100].map(v => `<button data-v="${v}">${v}%</button>`).join('');
   $('go').className = 'go' + (s === 'sell' ? ' s' : ''); $('amt').value = ''; S.q = null; $('qt').hidden = true; balUI(); goUI();
 }
 async function balRefresh() {
-  if (!wallet) { S.bal = { eth: 0n, tok: 0n }; balUI(); goUI(); return }
-  try { S.bal.eth = await ethBal(wallet); S.bal.tok = S.tok ? await erc20Bal(S.tok.addr, wallet) : 0n } catch {} balUI(); goUI();
+  if (!wallet) { S.bal = { base: 0n, tok: 0n }; balUI(); goUI(); return }
+  try { const B = S.base || PAY[0]; S.bal.base = isNat(B) ? await ethBal(wallet) : await erc20Bal(B.addr, wallet); S.bal.tok = S.tok ? await erc20Bal(S.tok.addr, wallet) : 0n } catch {} balUI(); goUI();
 }
-function balUI() { $('bal').textContent = !wallet ? '—' : S.side === 'buy' ? num(fromUnits(S.bal.eth, 18), 4) + ' ETH' : S.tok ? num(fromUnits(S.bal.tok, S.tok.dec)) + ' ' + S.tok.sym : '—' }
-function amtRaw() { return toUnits($('amt').value, S.side === 'buy' ? 18 : (S.tok ? S.tok.dec : 18)) }
+function balUI() { $('bal').textContent = !wallet ? '—' : S.side === 'buy' ? num(fromUnits(S.bal.base, S.base.dec), 4) + ' ' + S.base.sym : S.tok ? num(fromUnits(S.bal.tok, S.tok.dec)) + ' ' + S.tok.sym : '—' }
+function amtRaw() { return toUnits($('amt').value, S.side === 'buy' ? S.base.dec : (S.tok ? S.tok.dec : 18)) }
 function goUI(msg) {
   const b = $('go'), raw = amtRaw();
   if (msg) { b.textContent = msg; b.disabled = true; return }
   if (!S.tok) { b.textContent = 'Pick a token'; b.disabled = true; return }
   if (!wallet) { b.textContent = 'Connect wallet'; b.disabled = false; return }
   if (!raw) { b.textContent = 'Enter an amount'; b.disabled = true; return }
-  const have = S.side === 'buy' ? S.bal.eth : S.bal.tok; if (raw > have) { b.textContent = 'Not enough ' + (S.side === 'buy' ? 'ETH' : S.tok.sym); b.disabled = true; return }
+  const have = S.side === 'buy' ? S.bal.base : S.bal.tok; if (raw > have) { b.textContent = 'Not enough ' + (S.side === 'buy' ? S.base.sym : S.tok.sym); b.disabled = true; return }
   if (S.q && S.q.err) { b.textContent = S.q.err; b.disabled = true; return }
   if (!S.q) { b.textContent = 'Getting price…'; b.disabled = true; return }
   b.textContent = (S.side === 'buy' ? 'Buy ' : 'Sell ') + S.tok.sym; b.disabled = S.busy;
@@ -358,7 +379,7 @@ let qT;
 function requote() { clearTimeout(qT); S.q = null; goUI(); const raw = amtRaw(); if (!S.tok || !raw) { $('qt').hidden = true; goUI(); return } qT = setTimeout(() => getQuote('price'), 400) }
 async function swapApi(mode) {
   const raw = amtRaw(), buy = S.side === 'buy';
-  const p = new URLSearchParams({ mode, sellToken: buy ? NATIVE : S.tok.addr, buyToken: buy ? S.tok.addr : NATIVE, sellAmount: raw.toString(), slippageBps: String(S.slip) });
+  const p = new URLSearchParams({ mode, sellToken: buy ? S.base.addr : S.tok.addr, buyToken: buy ? S.tok.addr : S.base.addr, sellAmount: raw.toString(), slippageBps: String(S.slip) });
   if (wallet) p.set('taker', wallet);
   const r = await fetch('/api/swap?' + p); const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || (j.validationErrors && j.validationErrors[0] && j.validationErrors[0].description) || j.message || 'No route found');
@@ -369,9 +390,9 @@ async function getQuote(mode) {
   const seq = ++S.qSeq;
   try {
     const q = await swapApi(mode); if (seq !== S.qSeq) return q; S.q = q;
-    const buy = S.side === 'buy', outD = buy ? S.tok.dec : 18, outS = buy ? S.tok.sym : 'ETH';
+    const buy = S.side === 'buy', outD = buy ? S.tok.dec : S.base.dec, outS = buy ? S.tok.sym : S.base.sym;
     const src = [...new Set(((q.route || {}).fills || []).map(f => f.source))].slice(0, 3).join(', ');
-    const outUsd = buy ? +fromUnits(q.buyAmount, outD) * (S.pool.p || 0) : 0;
+    const outUsd = buy ? +fromUnits(q.buyAmount, outD) * (S.pool.p || 0) : +fromUnits(q.buyAmount, outD) * baseUsd();
     $('qt').innerHTML = `<div><span>You get</span><b>${num(fromUnits(q.buyAmount, outD))} ${esc(outS)}${outUsd ? ' · ' + cmp(outUsd) : ''}</b></div><div><span>Minimum after slippage</span><b>${num(fromUnits(q.minBuyAmount || q.buyAmount, outD))}</b></div>${src ? `<div><span>Route</span><b>${esc(src)}</b></div>` : ''}${q.fees && q.fees.integratorFee ? `<div><span>Corvel fee</span><b>${num(fromUnits(q.fees.integratorFee.amount, outD))} ${esc(outS)}</b></div>` : ''}<div><span>Slippage</span><b>${S.slip / 100}%</b></div>`;
     $('qt').hidden = false; goUI(); return q;
   } catch (e) { if (seq === S.qSeq) { S.q = { err: e.message.slice(0, 60) }; $('qt').hidden = true; goUI() } throw e }
@@ -379,14 +400,15 @@ async function getQuote(mode) {
 async function execute() {
   if (!wallet) return connect(); if (!S.tok || S.busy) return;
   const pv = provider(); if (!pv) { toast('No wallet', 'Connect a wallet first.', 'r'); return }
-  const tok = S.tok, buy = S.side === 'buy', raw = amtRaw(); S.busy = true;
+  const tok = S.tok, B = S.base, buy = S.side === 'buy', raw = amtRaw(); S.busy = true;
   try {
     goUI('Switching to Base…'); await toBase(pv);
     goUI('Getting final quote…'); let q = await getQuote('quote');
     const al = q.issues && q.issues.allowance;
-    if (!buy && al && al.spender) {
-      goUI('Approve ' + tok.sym + ' in your wallet…');
-      const h = await pv.request({ method: 'eth_sendTransaction', params: [{ from: wallet, to: tok.addr, data: '0x095ea7b3' + pad32(al.spender) + pad32(raw.toString(16)) }] });
+    const apT = buy ? (isNat(B) ? null : B) : tok;
+    if (apT && al && al.spender) {
+      goUI('Approve ' + apT.sym + ' in your wallet…');
+      const h = await pv.request({ method: 'eth_sendTransaction', params: [{ from: wallet, to: apT.addr, data: '0x095ea7b3' + pad32(al.spender) + pad32(raw.toString(16)) }] });
       goUI('Waiting for approval…'); const rc = await waitTx(h); if (rc.status !== '0x1') throw new Error('Approval failed');
       q = await getQuote('quote');
     }
@@ -397,9 +419,9 @@ async function execute() {
     toast('Transaction sent', `<a href="https://basescan.org/tx/${esc(h)}" target="_blank" rel="noopener">View on Basescan</a>`);
     goUI('Waiting for Base…'); const rc = await waitTx(h);
     if (rc.status !== '0x1') throw new Error('The swap reverted. Try a higher slippage.');
-    const outD = buy ? tok.dec : 18, got = fromUnits(q.buyAmount, outD);
-    toast(buy ? 'Bought ' + tok.sym : 'Sold ' + tok.sym, `${num(got)} ${esc(buy ? tok.sym : 'ETH')} · <a href="https://basescan.org/tx/${esc(h)}" target="_blank" rel="noopener">Basescan</a>`, 'g');
-    const H = ls.get('hist', []); H.unshift({ t: Date.now(), side: S.side, sym: tok.sym, addr: tok.addr, inAmt: $('amt').value, outAmt: got, hash: h, usd: buy ? +$('amt').value * ethUsd() : +got * ethUsd() }); ls.set('hist', H.slice(0, 100));
+    const outD = buy ? tok.dec : B.dec, got = fromUnits(q.buyAmount, outD);
+    toast(buy ? 'Bought ' + tok.sym : 'Sold ' + tok.sym, `${num(got)} ${esc(buy ? tok.sym : B.sym)} · <a href="https://basescan.org/tx/${esc(h)}" target="_blank" rel="noopener">Basescan</a>`, 'g');
+    const H = ls.get('hist', []); H.unshift({ t: Date.now(), side: S.side, sym: tok.sym, addr: tok.addr, inAmt: $('amt').value, outAmt: got, hash: h, usd: buy ? +$('amt').value * baseUsd(B) : +got * baseUsd(B), base: B.sym }); ls.set('hist', H.slice(0, 100));
     $('amt').value = ''; $('qt').hidden = true; S.q = null; $('term').classList.remove('sheet');
   } catch (e) { const m = e && (e.code === 4001 || /reject|denied|cancel/i.test(e.message || '')) ? 'You cancelled the transaction.' : (e && e.message || 'Something went wrong').slice(0, 140); toast('Trade not completed', esc(m), 'r') }
   finally { S.busy = false; await balRefresh(); goUI() }
@@ -435,7 +457,7 @@ $('vfF').onsubmit = async e => {
 /* ---------- PORTFOLIO ---------- */
 async function pfLoad() {
   const H = ls.get('hist', []);
-  $('pfX').innerHTML = H.length ? '<table><thead><tr><th>When</th><th>Side</th><th>Token</th><th>Paid</th><th>Got</th><th></th></tr></thead><tbody>' + H.slice(0, 30).map(x => `<tr><td class="mu">${ago(x.t)} ago</td><td class="${x.side === 'buy' ? 'up' : 'dn'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</td><td><a href="#trade/${x.addr}" style="text-decoration:none"><b>${esc(x.sym)}</b></a></td><td class="n">${esc(num(x.inAmt))} ${x.side === 'buy' ? 'ETH' : esc(x.sym)}</td><td class="n">${esc(num(x.outAmt))} ${x.side === 'buy' ? esc(x.sym) : 'ETH'}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td></tr>`).join('') + '</tbody></table>' : '<div class="emp">No trades on Corvel from this browser yet.</div>';
+  $('pfX').innerHTML = H.length ? '<table><thead><tr><th>When</th><th>Side</th><th>Token</th><th>Paid</th><th>Got</th><th></th></tr></thead><tbody>' + H.slice(0, 30).map(x => `<tr><td class="mu">${ago(x.t)} ago</td><td class="${x.side === 'buy' ? 'up' : 'dn'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</td><td><a href="#trade/${x.addr}" style="text-decoration:none"><b>${esc(x.sym)}</b></a></td><td class="n">${esc(num(x.inAmt))} ${x.side === 'buy' ? esc(x.base || 'ETH') : esc(x.sym)}</td><td class="n">${esc(num(x.outAmt))} ${x.side === 'buy' ? esc(x.sym) : esc(x.base || 'ETH')}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td></tr>`).join('') + '</tbody></table>' : '<div class="emp">No trades on Corvel from this browser yet.</div>';
   if (!wallet) { $('pfT').textContent = '—'; $('pfW').innerHTML = 'Connect a wallet to see your tokens.'; $('pfH').innerHTML = '<div class="emp"><button class="sb" onclick="connect()">Connect wallet</button></div>'; $('pfN').textContent = ''; return }
   $('pfW').textContent = shortA(wallet) + ' · tokens you traded or opened on Corvel, plus verified stocks'; $('pfH').innerHTML = '<div class="emp">Loading balances…</div>';
   try {
