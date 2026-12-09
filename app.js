@@ -203,6 +203,7 @@ async function homeLoad() {
     const L = uniq(pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="#trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
+    ORB.fill(L.slice(0, 8));
     const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
     const h = L[0]; $('hcard').href = '#trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
@@ -433,31 +434,29 @@ async function pfLoad() {
 window.connect = connect;
 
 
-/* ---------- node network behind the hero ---------- */
-(() => {
-  const net = $('net'), g = net.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let P = [], K = [], W = 0, H = 0, on = true, last = 0; const m = { x: -999, y: -999 };
-  const size = () => { const r = net.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; net.width = W * d; net.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
-    const n = Math.min(46, Math.round(W * H / 24000)); P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: Math.random() * 1.3 + .7 })); K = [] };
-  new ResizeObserver(size).observe(net);
-  const host = net.parentElement;
-  host.addEventListener('pointermove', e => { const r = net.getBoundingClientRect(); m.x = e.clientX - r.left; m.y = e.clientY - r.top }, { passive: true });
-  host.addEventListener('pointerleave', () => { m.x = m.y = -999 });
-  new IntersectionObserver(es => { on = es[0].isIntersecting }).observe(net);
+/* ---------- orbit + sky (hero) ---------- */
+const ORB = (() => {
+  const orbit = $('orbit'), sats = $('sats'), ring = $('oring'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const K = .62, RY = .38, PHI = -14, SPD = 1 / 26; let R = 250, vis = true, last = 0, EL = [];
+  const fill = L => { sats.innerHTML = L.map(x => `<span class="ot">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
+  fill(['ETH', 'USDC', 'AERO', 'BRETT', 'DEGEN', 'TOSHI', 'VIRTUAL', 'ZORA'].map(s => ({ sym: s })));
+  new ResizeObserver(() => { R = orbit.clientWidth / 2; ring.style.width = 2 * K * R + 'px'; ring.style.height = 2 * K * R * RY + 'px'; ring.style.transform = `translate(-50%,-50%) rotate(${PHI}deg)`; frame(last) }).observe(orbit);
   function frame(t) {
-    if (on && VIEW === 'home' && W && !document.hidden && t - last > 32) {
-      last = t; g.clearRect(0, 0, W, H); const D2 = 140 * 140;
-      for (const p of P) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1 }
-      g.beginPath();
-      for (let i = 0; i < P.length; i++) { const a = P[i]; for (let j = i + 1; j < P.length; j++) { const b = P[j], dx = a.x - b.x, dy = a.y - b.y; if (dx * dx + dy * dy < D2) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); if (K.length < 7 && Math.random() < .0015) K.push({ a, b, t: 0 }) } } }
-      g.strokeStyle = 'rgba(160,190,255,.08)'; g.lineWidth = 1; g.stroke();
-      g.beginPath(); for (const a of P) { const dx = m.x - a.x, dy = m.y - a.y; if (dx * dx + dy * dy < 32400) { g.moveTo(a.x, a.y); g.lineTo(m.x, m.y) } } g.strokeStyle = 'rgba(77,134,255,.45)'; g.stroke();
-      g.fillStyle = 'rgba(220,230,255,.6)'; g.beginPath(); for (const p of P) { g.moveTo(p.x + p.r, p.y); g.arc(p.x, p.y, p.r, 0, 6.283) } g.fill();
-      g.fillStyle = '#6E9BFF'; K = K.filter(k => { k.t += .025; if (k.t >= 1) return false; g.beginPath(); g.arc(k.a.x + (k.b.x - k.a.x) * k.t, k.a.y + (k.b.y - k.a.y) * k.t, 2, 0, 6.283); g.fill(); return true });
+    last = t; const n = EL.length, ph = PHI * Math.PI / 180, cp = Math.cos(ph), sp = Math.sin(ph), lh = .3 * R;
+    for (let i = 0; i < n; i++) {
+      const th = (t / 1000) * SPD * 2 * Math.PI + i * 2 * Math.PI / n, ex = K * R * Math.cos(th), ey = K * R * RY * Math.sin(th), x = ex * cp - ey * sp, y = ex * sp + ey * cp, d = Math.sin(th), f = (d + 1) / 2, e = f * f * (3 - 2 * f), sc = .62 + .38 * e;
+      let op = .35 + .65 * e; if (d > 0) { const near = Math.max(0, 1 - Math.abs(x) / (lh * 1.25)) * Math.max(0, 1 - Math.abs(y) / (lh * 1.15)); op *= 1 - .25 * Math.min(1, near * 1.6) }
+      const el = EL[i]; el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${sc.toFixed(3)})`; el.style.zIndex = d > 0 ? 11 + Math.round((d + 1) * 40) : Math.round((d + 1) * 4); el.style.opacity = op.toFixed(3);
     }
-    if (!RM) requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  const loop = t => { if (vis && VIEW === 'home') frame(t); requestAnimationFrame(loop) }; if (RM) frame(0); else requestAnimationFrame(loop);
+  new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(orbit);
+  const sky = $('sky'); let h = ''; for (let i = 0; i < 26; i++) { const z = Math.random() < .2 ? 2 : 1; h += `<i class="star" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${z}px;height:${z}px;animation-delay:${(Math.random() * 4).toFixed(2)}s;animation-duration:${(2.5 + Math.random() * 3).toFixed(2)}s"></i>` } sky.innerHTML = h;
+  const shoot = () => { if (!vis || VIEW !== 'home' || document.hidden) return; const m = document.createElement('i'); m.className = 'meteor'; const big = Math.random() < .3, len = big ? 140 + Math.random() * 60 : 70 + Math.random() * 60, ang = 18 + Math.random() * 22, dur = (big ? 1.1 : .8) + Math.random() * .6;
+    m.style.cssText = `left:${(45 + Math.random() * 50).toFixed(1)}%;top:${(2 + Math.random() * 35).toFixed(1)}%;width:${len | 0}px;--a:${(-ang).toFixed(1)}deg;--d:${(220 + Math.random() * 160) | 0}px;animation-duration:${dur.toFixed(2)}s;${big ? 'height:2px' : ''}`; sky.appendChild(m); m.addEventListener('animationend', () => m.remove()) };
+  if (!RM) { const next = () => { shoot(); if (Math.random() < .25) setTimeout(shoot, 220); setTimeout(next, 900 + Math.random() * 1800) }; setTimeout(next, 1500) }
+  const emb = $('emb'); if (!RM && matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / r.width, dy = (e.clientY - r.top - r.height / 2) / r.height; emb.style.transform = `translate(-50%,-50%) translate(${(dx * 14).toFixed(1)}px,${(dy * 14).toFixed(1)}px)` }, { passive: true });
+  return { fill };
 })();
 
 /* ---------- boot ---------- */
