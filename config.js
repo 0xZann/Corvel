@@ -12,8 +12,9 @@ window.CORVEL_CONFIG = {
   slippageBps: 300,
 
   // Optional: your own token on Base. When tokenAddress is set it is pinned in the terminal.
-  tokenSymbol: '',
-  tokenAddress: '',
+  tokenSymbol: 'CORVEL',
+  tokenAddress: '0xabfe31401126819898f216cdc972d43aacb9cccc',
+  tokenLogo: '/tok/CORVEL.png',
 
   // Optional: your own Base RPC (Alchemy, QuickNode...). Default is https://mainnet.base.org
   baseRpc: ''

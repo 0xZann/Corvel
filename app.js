@@ -292,7 +292,13 @@ async function listLoad(force) {
     S.rows = uniq(L); pinOwn(); listR();
   } catch (e) { listT = 0; $('lst').innerHTML = `<div class="emp">${esc(e.message || 'Could not load pairs.')}</div>` }
 }
-function pinOwn() { if (!ADDR.test(CFG.tokenAddress || '') || S.list !== 'trending') return; const a = CFG.tokenAddress.toLowerCase(); if (!S.rows.some(x => x.addr === a)) S.rows.unshift({ addr: a, sym: (CFG.tokenSymbol || 'TOKEN').replace(/^\$/, ''), name: 'Official token', img: '', p: 0, mc: 0, liq: 0, c24: null, created: null, pinned: 1 }); else { const i = S.rows.findIndex(x => x.addr === a); S.rows.unshift(Object.assign(S.rows.splice(i, 1)[0], { pinned: 1 })) } }
+let pinT = 0;
+async function pinFill(a) {
+  if (Date.now() - pinT < 30000) return; pinT = Date.now();
+  try { const L = pools(await gt(`/networks/base/tokens/${a}/pools?${INC}&page=1`, 30000)).filter(x => x.addr === a).sort((x, y) => y.liq - x.liq); const p = L[0]; if (!p) return;
+    const r = S.rows.find(x => x.addr === a && x.pinned); if (!r) return; Object.assign(r, p, { pinned: 1, img: CFG.tokenLogo || p.img, sym: p.sym || r.sym }); listR() } catch {}
+}
+function pinOwn() { if (!ADDR.test(CFG.tokenAddress || '') || S.list !== 'trending') return; const a = CFG.tokenAddress.toLowerCase(); if (!S.rows.some(x => x.addr === a)) S.rows.unshift({ addr: a, sym: (CFG.tokenSymbol || 'TOKEN').replace(/^\$/, ''), name: 'Official token', img: CFG.tokenLogo || '', p: 0, mc: 0, liq: 0, c24: null, created: null, pinned: 1 }); else { const i = S.rows.findIndex(x => x.addr === a); S.rows.unshift(Object.assign(S.rows.splice(i, 1)[0], { pinned: 1, img: CFG.tokenLogo || S.rows[i].img })) } pinFill(a) }
 function listR() {
   if (!S.rows.length) { $('lst').innerHTML = '<div class="emp">Nothing here right now.</div>'; return }
   $('lst').innerHTML = S.rows.map(x => {
