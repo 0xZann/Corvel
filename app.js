@@ -459,11 +459,11 @@ const ORB = (() => {
   const shoot = () => { if (!vis || VIEW !== 'home' || document.hidden) return; const m = document.createElement('i'); m.className = 'meteor'; const big = Math.random() < .3, len = big ? 140 + Math.random() * 60 : 70 + Math.random() * 60, ang = 18 + Math.random() * 22, dur = (big ? 1.1 : .8) + Math.random() * .6;
     m.style.cssText = `left:${(45 + Math.random() * 50).toFixed(1)}%;top:${(2 + Math.random() * 35).toFixed(1)}%;width:${len | 0}px;--a:${(-ang).toFixed(1)}deg;--d:${(220 + Math.random() * 160) | 0}px;animation-duration:${dur.toFixed(2)}s;${big ? 'height:2px' : ''}`; sky.appendChild(m); m.addEventListener('animationend', () => m.remove()) };
   if (!RM) { const next = () => { shoot(); if (Math.random() < .25) setTimeout(shoot, 220); setTimeout(next, 900 + Math.random() * 1800) }; setTimeout(next, 1500) }
-  const o3d = $('o3d'); let tx = 0, ty = 0, gx = 0, gy = 0, gyro = false;
+  const o3d = $('o3d'), o3f = $('o3f'); let tx = 0, ty = 0, gx = 0, gy = 0, gyro = false;
   if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width * 2)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height * 2)) }, { passive: true });
   addEventListener('deviceorientation', e => { if (e.gamma == null) return; gyro = true; tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 25)) }, { passive: true });
-  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 62 - gy * 8; __ry = gx * 12; o3d.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
-  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = 'rotateX(62deg)';
+  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 62 - gy * 8; __ry = gx * 12; o3d.style.transform = o3f.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
+  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = o3f.style.transform = 'rotateX(62deg)';
   return { fill };
 })();
 

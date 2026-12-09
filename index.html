@@ -288,6 +288,8 @@ body{background:transparent}html{background:#06070A}
 .hgrid{position:relative}.hgrid>*:not(#wave){position:relative;z-index:1}
 #wave{position:absolute;left:0;right:0;bottom:-30px;height:48%;width:100%;z-index:0;pointer-events:none;-webkit-mask:linear-gradient(transparent,#000 35%,#000 80%,transparent);mask:linear-gradient(transparent,#000 40%,#000 85%,transparent)}
 .orbit{perspective:1100px}
+.ofront .rg1{border-color:rgba(77,134,255,.6)}.ofront .rg2{border-color:rgba(255,255,255,.22)}
+.ofront{position:absolute;inset:0;z-index:55;perspective:1100px;pointer-events:none;-webkit-clip-path:inset(50% -20% -20% -20%);clip-path:inset(50% -20% -20% -20%)}
 .o3d{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
 .o3d .rg,.o3d .oglow,.o3d .rip{transform-style:preserve-3d}
 #sats{transform:none}
@@ -318,7 +320,7 @@ body{background:transparent}html{background:#06070A}
     <div class="hcta rv"><a class="btn" href="#trade">Start trading</a><a class="btn2" href="#stocks">Verified stocks</a></div>
     <div class="fine rv"><span>No sign-up</span><span>Safety check on every token</span><span>Settles on Base</span></div>
    </div>
-   <div class="orbit rv" id="orbit" aria-hidden="true"><div class="sky" id="sky"></div><div class="oglow"></div><div class="o3d" id="o3d"><div class="rg rg2"></div><div class="rg rg1"></div><i class="rip"></i><i class="rip"></i><i class="rip"></i></div><div class="emb" id="emb"><img src="logo.svg" alt=""></div><div id="sats"></div></div>
+   <div class="orbit rv" id="orbit" aria-hidden="true"><div class="sky" id="sky"></div><div class="oglow"></div><div class="o3d" id="o3d"><div class="rg rg2"></div><div class="rg rg1"></div><i class="rip"></i><i class="rip"></i><i class="rip"></i></div><div class="emb" id="emb"><img src="logo.svg" alt=""></div><div class="ofront"><div class="o3d" id="o3f"><div class="rg rg2"></div><div class="rg rg1"></div></div></div><div id="sats"></div></div>
   </section>
  </div>
  <div class="strip"><div class="slbl">Trending on Base</div><div class="tape" aria-label="Trending tokens"><div id="tape"></div></div></div>
