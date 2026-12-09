@@ -117,8 +117,8 @@ function wcInit() { if (AK) return Promise.resolve(AK); if (akLoading) return ak
 async function connect() {
   if (wallet) { if (confirm('Disconnect ' + shortA(wallet) + '?')) { wallet = null; wProv = null; try { AK && AK.disconnect && AK.disconnect() } catch {} wUI() } return }
   closeMenu();
-  if (CFG.walletConnectProjectId && !walletList().length) { try { (await wcInit()).open(); return } catch (e) { console.warn('[Corvel] WalletConnect', e) } }
-  try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {} await sleep(120);
+  if (CFG.walletConnectProjectId && !walletList().length) { const bs = ['wb', 'wb2'].map($).filter(Boolean); if (!AK) bs.forEach(b => b.textContent = 'Opening…'); try { (await wcInit()).open(); return } catch (e) { console.warn('[Corvel] WalletConnect', e) } finally { wUI() } }
+  if (!WP.length) { try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {} await sleep(60) }
   const L = walletList(); if (L.length === 1) return useProvider(L[0].provider, L[0].info.name); openWM();
 }
 $('wb').onclick = connect; $('wb2').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
@@ -508,5 +508,7 @@ const ORB = (() => {
 })();
 
 /* ---------- boot ---------- */
+// warm up WalletConnect early on browsers without an injected wallet, so Connect opens instantly
+if (CFG.walletConnectProjectId) setTimeout(() => { if (!walletList().length && !AK) { const go = () => wcInit().catch(() => {}); 'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 800) } }, 600);
 stHome(); ethPrice(); route();
 if (ls.get('lastW', '') && window.ethereum) window.ethereum.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) { wProv = window.ethereum; wallet = a[0]; wUI() } }).catch(() => {});
