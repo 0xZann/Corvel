@@ -438,13 +438,13 @@ window.connect = connect;
 /* ---------- orbit + sky (hero) ---------- */
 const ORB = (() => {
   const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 480, vis = true, last = 0, EL = [];
+  let W = 480, vis = true, last = 0, EL = []; window.__rx = 18; window.__ry = 0;
   const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
   fill(['ETH', 'USDC', 'AERO', 'BRETT', 'DEGEN', 'TOSHI', 'VIRTUAL', 'ZORA'].map(s => ({ sym: s })));
   new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {
     last = t; const s = t / 1000, inner = EL.slice(0, 4), outer = EL.slice(4);
-    const put = (arr, r, spd, off) => arr.forEach((el, i) => { const th = s * spd + off + i * 2 * Math.PI / arr.length, bob = Math.sin(s * 1.3 + i) * 3; el.style.transform = `translate3d(${(r * Math.cos(th)).toFixed(1)}px,${(r * Math.sin(th) + bob).toFixed(1)}px,0) translate(-50%,-50%)` });
+    const put = (arr, r, spd, off) => arr.forEach((el, i) => { const th = s * spd + off + i * 2 * Math.PI / arr.length, bob = Math.sin(s * 1.3 + i) * 3; el.style.transform = `translate3d(${(r * Math.cos(th)).toFixed(1)}px,${(r * Math.sin(th) + bob).toFixed(1)}px,0) translate(-50%,-50%) rotateY(${(-__ry).toFixed(2)}deg) rotateX(${(-__rx).toFixed(2)}deg)` });
     put(inner, W * .30, .22, .4); put(outer, W * .44, -.13, 0);
   }
   const loop = t => { if (vis && VIEW === 'home') frame(t); requestAnimationFrame(loop) }; if (RM) frame(0); else requestAnimationFrame(loop);
@@ -453,8 +453,51 @@ const ORB = (() => {
   const shoot = () => { if (!vis || VIEW !== 'home' || document.hidden) return; const m = document.createElement('i'); m.className = 'meteor'; const big = Math.random() < .3, len = big ? 140 + Math.random() * 60 : 70 + Math.random() * 60, ang = 18 + Math.random() * 22, dur = (big ? 1.1 : .8) + Math.random() * .6;
     m.style.cssText = `left:${(45 + Math.random() * 50).toFixed(1)}%;top:${(2 + Math.random() * 35).toFixed(1)}%;width:${len | 0}px;--a:${(-ang).toFixed(1)}deg;--d:${(220 + Math.random() * 160) | 0}px;animation-duration:${dur.toFixed(2)}s;${big ? 'height:2px' : ''}`; sky.appendChild(m); m.addEventListener('animationend', () => m.remove()) };
   if (!RM) { const next = () => { shoot(); if (Math.random() < .25) setTimeout(shoot, 220); setTimeout(next, 900 + Math.random() * 1800) }; setTimeout(next, 1500) }
-  const emb = $('emb'); if (!RM && matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(), dx = (e.clientX - r.left - r.width / 2) / r.width, dy = (e.clientY - r.top - r.height / 2) / r.height; emb.style.transform = `translate(-50%,-50%) translate(${(dx * 14).toFixed(1)}px,${(dy * 14).toFixed(1)}px)` }, { passive: true });
+  const o3d = $('o3d'); let tx = 0, ty = 0, gx = 0, gy = 0, gyro = false;
+  if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width * 2)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height * 2)) }, { passive: true });
+  addEventListener('deviceorientation', e => { if (e.gamma == null) return; gyro = true; tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 25)) }, { passive: true });
+  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 18 - gy * 12; __ry = gx * 16; o3d.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
+  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = 'rotateX(16deg)';
   return { fill };
+})();
+
+/* ---------- 3d: wave field + card tilt ---------- */
+(() => {
+  const cv = $('wave'); if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cx = cv.getContext('2d'); let w = 0, h = 0, dpr = 1, vis = true, mx = 0;
+  const COLS = 90, ROWS = 36;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr };
+  new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(cv);
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5 }, { passive: true });
+  const draw = t => {
+    requestAnimationFrame(draw); if (!vis || VIEW !== 'home' || !w) return;
+    const s = t / 1000, f = Math.min(w, 900) * .9, camY = 120, hz = h * .08;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    for (let r = 0; r < ROWS; r++) {
+      const z = 220 + r * 30, k = f / z, a = Math.max(0, 1 - r / ROWS);
+      for (let c = 0; c < COLS; c++) {
+        const x = (c - COLS / 2) * 24 + mx * 60 * (1 - r / ROWS);
+        const y = Math.sin(c * .22 + s * 1.1) * 18 + Math.cos(r * .35 + s * .8) * 22 + Math.sin((c + r) * .12 - s * .6) * 12;
+        const sx = w / 2 + x * k, sy = hz + (camY - y) * k * .9;
+        if (sx < -4 || sx > w + 4 || sy < -4 || sy > h + 4) continue;
+        const lift = (y + 52) / 104, rad = Math.max(.5, 1.7 * k);
+        cx.fillStyle = `rgba(${77 + lift * 80 | 0},${134 + lift * 70 | 0},255,${(a * (.25 + .6 * lift)).toFixed(3)})`;
+        cx.fillRect(sx - rad / 2, sy - rad / 2, rad, rad);
+      }
+    }
+  };
+  requestAnimationFrame(draw);
+})();
+(() => {
+  if (!matchMedia('(hover:hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sel = '.stc,#hcard,#hBoard,.idx li,.nums>div,.faq details,.bx,.wmc';
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest && e.target.closest(sel); if (el) el.classList.add('tilt'); document.querySelectorAll('.tilt.on').forEach(o => { if (o !== el) { o.classList.remove('on'); o.style.transform = '' } });
+    if (!el) return; const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, m = Math.min(1, 380 / Math.max(r.width, r.height));
+    el.classList.add('on'); el.style.setProperty('--gx', px * 100 + '%'); el.style.setProperty('--gy', py * 100 + '%');
+    el.style.transform = `perspective(900px) rotateX(${((.5 - py) * 8 * m).toFixed(2)}deg) rotateY(${((px - .5) * 10 * m).toFixed(2)}deg) translateZ(0)`;
+  }, { passive: true });
 })();
 
 /* ---------- boot ---------- */
