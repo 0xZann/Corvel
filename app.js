@@ -121,7 +121,7 @@ async function connect() {
   try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {} await sleep(120);
   const L = walletList(); if (L.length === 1) return useProvider(L[0].provider, L[0].info.name); openWM();
 }
-$('wb').onclick = connect; $('wb2').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
+$('wb').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
 $('wm').onclick = e => { if (e.target === $('wm')) $('wm').hidden = true };
 $('wmB').onclick = e => { const b = e.target.closest('[data-wi]'); if (b) { const w = walletList()[+b.dataset.wi]; useProvider(w.provider, w.info.name) } };
 async function toBase(pv) {
@@ -133,7 +133,7 @@ async function waitTx(h) { for (let i = 0; i < 90; i++) { await sleep(1500); con
 
 /* ---------- menu + routing ---------- */
 const ROWS = [['trade', 'Trade', 'Base memes, charts, one-tap buys', '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'], ['stocks', 'Stocks', 'Verified tokenized stocks', '<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>'], ['portfolio', 'Portfolio', 'Your Base wallet', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'], ['home', 'Home', 'Back to the start', '<path d="M3 11l9-7 9 7v9H3z"/>']];
-$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="#${k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span><svg viewBox="0 0 16 16" style="width:14px;height:14px;color:var(--mu)"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>`).join('');
+$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="#${k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span></a>`).join('');
 function closeMenu() { $('mm').hidden = true; $('mmb').hidden = true; $('mm').style.transform = ''; $('hb').setAttribute('aria-expanded', 'false') }
 $('hb').onclick = () => { const o = $('mm').hidden; if (!o) return closeMenu(); $('mm').hidden = false; $('mmb').hidden = false; $('hb').setAttribute('aria-expanded', 'true') };
 $('mmb').onclick = closeMenu;
