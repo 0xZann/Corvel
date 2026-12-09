@@ -313,12 +313,25 @@ async function search() {
   try { S.rows = uniq(pools(await gt('/search/pools?query=' + encodeURIComponent(q) + '&network=base&' + INC, 30000))); listR() }
   catch (e) { $('lst').innerHTML = `<div class="emp">${esc(e.message)}</div>` }
 }
+// Brand-new tokens: GeckoTerminal can take a few minutes to index a pool. Fall back to DexScreener + on-chain data so the token can still be viewed and traded.
+const hexStr = h => { try { h = (h || '').slice(2); if (h.length < 128) return ''; const len = parseInt(h.slice(64, 128), 16); return decodeURIComponent(h.slice(128, 128 + len * 2).replace(/(..)/g, '%$1')) } catch { return '' } };
+async function freshPool(addr) {
+  let d = null; try { const r = await fetch('https://api.dexscreener.com/latest/dex/tokens/' + addr); if (r.ok) { const j = await r.json(); d = (j.pairs || []).filter(x => x.chainId === 'base' && (x.baseToken || {}).address && x.baseToken.address.toLowerCase() === addr).sort((x, y) => ((y.liquidity || {}).usd || 0) - ((x.liquidity || {}).usd || 0))[0] || null } } catch {}
+  let sym = d ? d.baseToken.symbol : '', name = d ? d.baseToken.name : '', dec = null;
+  try { const [s, n, dd] = await Promise.all([sym ? null : rpc('eth_call', [{ to: addr, data: '0x95d89b41' }, 'latest']), name ? null : rpc('eth_call', [{ to: addr, data: '0x06fdde03' }, 'latest']), decimalsOf(addr)]); if (s) sym = hexStr(s); if (n) name = hexStr(n); dec = dd } catch { if (!d) return null }
+  if (!sym && !d) return null;
+  if (ADDR.test(CFG.tokenAddress || '') && CFG.tokenAddress.toLowerCase() === addr && !sym) sym = CFG.tokenSymbol;
+  return { pool: d ? d.pairAddress : addr, addr, sym: sym || '?', name: name || '', img: (ADDR.test(CFG.tokenAddress || '') && CFG.tokenAddress.toLowerCase() === addr && CFG.tokenLogo) || (d && d.info && d.info.imageUrl) || '', dec,
+    p: d ? +d.priceUsd || 0 : 0, mc: d ? +(d.marketCap || d.fdv) || 0 : 0, fdv: d ? +d.fdv || 0 : 0, liq: d ? +((d.liquidity || {}).usd) || 0 : 0, vol: d ? +((d.volume || {}).h24) || 0 : 0,
+    c5: d ? +((d.priceChange || {}).m5) : null, c1: d ? +((d.priceChange || {}).h1) : null, c24: d ? +((d.priceChange || {}).h24) : null, buys: d ? (((d.txns || {}).h24 || {}).buys || 0) : 0, sells: d ? (((d.txns || {}).h24 || {}).sells || 0) : 0,
+    created: d && d.pairCreatedAt ? new Date(d.pairCreatedAt).toISOString() : null, dex: d ? d.dexId : '', pair: '', pending: 1 };
+}
 async function openToken(addr) {
   addr = addr.toLowerCase(); $('th').innerHTML = '<div class="emp" style="width:100%">Loading token…</div>';
   try {
-    const L = pools(await gt(`/networks/base/tokens/${addr}/pools?${INC}&page=1`, 30000)).filter(x => x.addr === addr).sort((a, b) => b.liq - a.liq);
-    if (!L.length) throw new Error('No Base pool found for this token yet.');
-    const p = L[0]; S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
+    let L = []; try { L = pools(await gt(`/networks/base/tokens/${addr}/pools?${INC}&page=1`, 30000)).filter(x => x.addr === addr).sort((a, b) => b.liq - a.liq) } catch (e) { if (!/404/.test(e.message || '')) throw e }
+    if (!L.length) { const f = await freshPool(addr); if (!f) throw new Error('No Base pool found for this token yet.'); L = [f] }
+    const p = L[0]; clearTimeout(S.pendT); if (p.pending && S.tok !== undefined) S.pendT = setTimeout(() => { if (S.tok && S.tok.addr === addr && VIEW === 'trade') openToken(addr) }, 45000); S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
     S.bars = []; S.trades = []; S.sec = null; S.q = null; $('amt').value = ''; $('qt').hidden = true;
     headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh();
     document.title = `${S.tok.sym} ${px(p.p)} · Corvel`;
@@ -331,11 +344,11 @@ function headR() {
   $('th').innerHTML = `<div class="tid">${ic(t.sym, t.img)}<div style="min-width:0"><b>${esc(t.sym)}</b><small>${esc(t.name)}</small><div class="ca">${shortA(t.addr)} <button data-cp="${t.addr}">Copy</button><a href="https://basescan.org/token/${t.addr}" target="_blank" rel="noopener">Basescan</a><a href="https://dexscreener.com/base/${p.pool}" target="_blank" rel="noopener">Dexscreener</a></div></div></div>
    <div class="kv big"><span>Price</span><b>${px(p.p)}</b></div><div class="kv"><span>24h</span><b class="${cls(ch || 0)}">${pct(ch)}</b></div><div class="kv"><span>Market cap</span><b>${cmp(p.mc)}</b></div><div class="kv"><span>Liquidity</span><b>${cmp(p.liq)}</b></div><div class="kv"><span>24h volume</span><b>${cmp(p.vol)}</b></div><div class="kv"><span>Buys / sells</span><b><span class="up">${num(p.buys)}</span> / <span class="dn">${num(p.sells)}</span></b></div><div class="kv"><span>Pair age</span><b>${p.created ? ago(p.created) : '—'}</b></div>`;
 }
-async function loadBars(soft) { const p = S.pool, tf = S.tf; if (!soft) { S.bars = []; drawT() } try { const b = await ohlcv(p.pool, S.tok.addr, tf); if (p !== S.pool || tf !== S.tf) return; S.bars = b; drawT(); legend() } catch (e) { if (!soft) drawCandles($('tcv'), [], { empty: e.message }) } }
+async function loadBars(soft) { const p = S.pool, tf = S.tf; if (!soft) { S.bars = []; drawT() } if (p.pending) { drawCandles($('tcv'), [], { empty: 'New pool. The chart shows up once it is indexed, usually within a few minutes.' }); return } try { const b = await ohlcv(p.pool, S.tok.addr, tf); if (p !== S.pool || tf !== S.tf) return; S.bars = b; drawT(); legend() } catch (e) { if (!soft) drawCandles($('tcv'), [], { empty: e.message }) } }
 function drawT() { if (VIEW === 'trade' && S.tok) drawCandles($('tcv'), S.bars, { day: S.tf === '1d' || S.tf === '4h', empty: 'Loading candles…' }) }
 function legend(b) { b = b || S.bars[S.bars.length - 1]; $('leg').textContent = b ? `O ${px(b.o)}  H ${px(b.h)}  L ${px(b.l)}  C ${px(b.c)}  V ${cmp(b.v)}` : '' }
 async function loadTrades() {
-  const p = S.pool; try {
+  const p = S.pool; if (p.pending) { S.trades = []; try { $('trN').textContent = '' } catch {} ; if ($('trs')) $('trs').innerHTML = '<div class="emp">Trades show up once this new pool is indexed.</div>'; return } try {
     const r = await gt(`/networks/base/pools/${p.pool}/trades`, 10000); if (p !== S.pool) return;
     S.trades = (r.data || []).slice(0, 60).map(x => { const a = x.attributes || {}; const isBuy = (a.to_token_address || '').toLowerCase() === S.tok.addr; return { buy: isBuy, usd: +a.volume_in_usd, amt: isBuy ? +a.to_token_amount : +a.from_token_amount, who: a.tx_from_address, hash: a.tx_hash, t: a.block_timestamp } });
     $('trN').textContent = S.trades.length ? 'latest ' + S.trades.length : '';
