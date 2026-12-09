@@ -203,7 +203,6 @@ async function homeLoad() {
     const L = uniq(pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="#trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
-    ORB.fill(L.slice(0, 10));
     const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
     const h = L[0]; $('hcard').href = '#trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
@@ -439,8 +438,9 @@ window.connect = connect;
 const ORB = (() => {
   const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 480, vis = true, last = 0, EL = []; window.__rx = 62; window.__ry = 0;
-  const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
-  fill(['ETH', 'USDC', 'AERO', 'BRETT', 'DEGEN', 'TOSHI', 'VIRTUAL', 'ZORA'].map(s => ({ sym: s })));
+  const face = (x, b) => `<span class="cf${b ? ' b' : ''}">${esc(x.t)}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`;
+  const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}"><span class="coin" style="animation-delay:-${(i * .53).toFixed(2)}s;animation-duration:${(4.2 + (i % 3) * .7).toFixed(1)}s">${[-1.5, -.5, .5, 1.5].map(z => `<i class="ce" style="transform:translateZ(${z}px)"></i>`).join('')}${face(x)}${face(x, 1)}</span></span>`).join(''); EL = [...sats.children]; frame(last) };
+  fill(STK.map(x => ({ t: tkN(x.s).slice(0, 3), img: `https://www.google.com/s2/favicons?domain=${STD[x.s]}&sz=128` })));
   new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {
     last = t; const s = t / 1000, P = 1100, rx = __rx * Math.PI / 180, ry = __ry * Math.PI / 180, cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
