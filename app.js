@@ -432,6 +432,34 @@ async function pfLoad() {
 }
 window.connect = connect;
 
+
+/* ---------- node network behind the hero ---------- */
+(() => {
+  const net = $('net'), g = net.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let P = [], K = [], W = 0, H = 0, on = true, last = 0; const m = { x: -999, y: -999 };
+  const size = () => { const r = net.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; net.width = W * d; net.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+    const n = Math.min(46, Math.round(W * H / 24000)); P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3, r: Math.random() * 1.3 + .7 })); K = [] };
+  new ResizeObserver(size).observe(net);
+  const host = net.parentElement;
+  host.addEventListener('pointermove', e => { const r = net.getBoundingClientRect(); m.x = e.clientX - r.left; m.y = e.clientY - r.top }, { passive: true });
+  host.addEventListener('pointerleave', () => { m.x = m.y = -999 });
+  new IntersectionObserver(es => { on = es[0].isIntersecting }).observe(net);
+  function frame(t) {
+    if (on && VIEW === 'home' && W && !document.hidden && t - last > 32) {
+      last = t; g.clearRect(0, 0, W, H); const D2 = 140 * 140;
+      for (const p of P) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1 }
+      g.beginPath();
+      for (let i = 0; i < P.length; i++) { const a = P[i]; for (let j = i + 1; j < P.length; j++) { const b = P[j], dx = a.x - b.x, dy = a.y - b.y; if (dx * dx + dy * dy < D2) { g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); if (K.length < 7 && Math.random() < .0015) K.push({ a, b, t: 0 }) } } }
+      g.strokeStyle = 'rgba(160,190,255,.08)'; g.lineWidth = 1; g.stroke();
+      g.beginPath(); for (const a of P) { const dx = m.x - a.x, dy = m.y - a.y; if (dx * dx + dy * dy < 32400) { g.moveTo(a.x, a.y); g.lineTo(m.x, m.y) } } g.strokeStyle = 'rgba(77,134,255,.45)'; g.stroke();
+      g.fillStyle = 'rgba(220,230,255,.6)'; g.beginPath(); for (const p of P) { g.moveTo(p.x + p.r, p.y); g.arc(p.x, p.y, p.r, 0, 6.283) } g.fill();
+      g.fillStyle = '#6E9BFF'; K = K.filter(k => { k.t += .025; if (k.t >= 1) return false; g.beginPath(); g.arc(k.a.x + (k.b.x - k.a.x) * k.t, k.a.y + (k.b.y - k.a.y) * k.t, 2, 0, 6.283); g.fill(); return true });
+    }
+    if (!RM) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
 /* ---------- boot ---------- */
 stHome(); ethPrice(); route();
 if (ls.get('lastW', '') && window.ethereum) window.ethereum.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) { wProv = window.ethereum; wallet = a[0]; wUI() } }).catch(() => {});
