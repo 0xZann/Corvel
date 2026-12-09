@@ -203,7 +203,7 @@ async function homeLoad() {
     const L = uniq(pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="#trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
-    ORB.fill(L.slice(0, 8));
+    ORB.fill(L.slice(0, 10));
     const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
     const h = L[0]; $('hcard').href = '#trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
@@ -436,18 +436,15 @@ window.connect = connect;
 
 /* ---------- orbit + sky (hero) ---------- */
 const ORB = (() => {
-  const orbit = $('orbit'), sats = $('sats'), ring = $('oring'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const K = .62, RY = .38, PHI = -14, SPD = 1 / 26; let R = 250, vis = true, last = 0, EL = [];
-  const fill = L => { sats.innerHTML = L.map(x => `<span class="ot">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
+  const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 480, vis = true, last = 0, EL = [];
+  const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
   fill(['ETH', 'USDC', 'AERO', 'BRETT', 'DEGEN', 'TOSHI', 'VIRTUAL', 'ZORA'].map(s => ({ sym: s })));
-  new ResizeObserver(() => { R = orbit.clientWidth / 2; ring.style.width = 2 * K * R + 'px'; ring.style.height = 2 * K * R * RY + 'px'; ring.style.transform = `translate(-50%,-50%) rotate(${PHI}deg)`; frame(last) }).observe(orbit);
+  new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {
-    last = t; const n = EL.length, ph = PHI * Math.PI / 180, cp = Math.cos(ph), sp = Math.sin(ph), lh = .3 * R;
-    for (let i = 0; i < n; i++) {
-      const th = (t / 1000) * SPD * 2 * Math.PI + i * 2 * Math.PI / n, ex = K * R * Math.cos(th), ey = K * R * RY * Math.sin(th), x = ex * cp - ey * sp, y = ex * sp + ey * cp, d = Math.sin(th), f = (d + 1) / 2, e = f * f * (3 - 2 * f), sc = .62 + .38 * e;
-      let op = .35 + .65 * e; if (d > 0) { const near = Math.max(0, 1 - Math.abs(x) / (lh * 1.25)) * Math.max(0, 1 - Math.abs(y) / (lh * 1.15)); op *= 1 - .25 * Math.min(1, near * 1.6) }
-      const el = EL[i]; el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%) scale(${sc.toFixed(3)})`; el.style.zIndex = d > 0 ? 11 + Math.round((d + 1) * 40) : Math.round((d + 1) * 4); el.style.opacity = op.toFixed(3);
-    }
+    last = t; const s = t / 1000, inner = EL.slice(0, 4), outer = EL.slice(4);
+    const put = (arr, r, spd, off) => arr.forEach((el, i) => { const th = s * spd + off + i * 2 * Math.PI / arr.length, bob = Math.sin(s * 1.3 + i) * 3; el.style.transform = `translate3d(${(r * Math.cos(th)).toFixed(1)}px,${(r * Math.sin(th) + bob).toFixed(1)}px,0) translate(-50%,-50%)` });
+    put(inner, W * .30, .22, .4); put(outer, W * .44, -.13, 0);
   }
   const loop = t => { if (vis && VIEW === 'home') frame(t); requestAnimationFrame(loop) }; if (RM) frame(0); else requestAnimationFrame(loop);
   new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(orbit);
