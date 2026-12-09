@@ -1,7 +1,7 @@
 /* Corvel settings. Edit these, then redeploy. */
 window.CORVEL_CONFIG = {
   // WalletConnect / Reown project id (free at cloud.reown.com). Leave empty to use browser wallets only.
-  walletConnectProjectId: '',
+  walletConnectProjectId: 'a139e7799f496a66965b32e3edb68173',
 
   // Social links. Leave the bare https://x.com/ to hide them.
   x: 'https://x.com/CorvelHQ',
