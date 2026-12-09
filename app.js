@@ -33,18 +33,22 @@ function toast(t, m, k) { const d = document.createElement('div'); d.className =
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- GeckoTerminal (rate-limited, cached) ---------- */
-const gtCache = new Map(); let gtLast = 0, gtChain = Promise.resolve();
+const gtCache = new Map(); let gtLast = 0, gtChain = Promise.resolve(), gtDirectOff = 0;
 function gt(path, ttl = 10000) {
   const hit = gtCache.get(path); if (hit && Date.now() - hit.t < ttl) return Promise.resolve(hit.v);
   const run = async () => {
     const wait = gtLast + 450 - Date.now(); if (wait > 0) await sleep(wait); gtLast = Date.now();
+    const viaProxy = () => fetch('/api/gt?p=' + encodeURIComponent(path));
     for (let i = 0; i < 3; i++) {
-      const r = await fetch(GT + path, { headers: { accept: 'application/json;version=20230302' } });
-      if (r.status === 429) { await sleep(1500 * (i + 1)); continue }
-      if (!r.ok) throw new Error('GeckoTerminal ' + r.status);
+      let r = null;
+      if (Date.now() > gtDirectOff) { try { r = await fetch(GT + path, { headers: { accept: 'application/json;version=20230302' } }) } catch { r = null } }
+      if (!r || r.status === 429 || r.status >= 500) { if (r === null || r.status === 429) gtDirectOff = Date.now() + 60000; try { r = await viaProxy() } catch { r = null } }
+      if (!r || r.status === 429 || r.status >= 500) { await sleep(1200 * (i + 1)); continue }
+      if (!r.ok) throw new Error('Market data error (' + r.status + ')');
       const v = await r.json(); gtCache.set(path, { t: Date.now(), v }); return v;
     }
-    throw new Error('GeckoTerminal is busy, try again in a moment');
+    if (hit) return hit.v;
+    throw new Error('Market data is slow right now. Tap to retry.');
   };
   const p = gtChain.then(run, run); gtChain = p.catch(() => {}); return p;
 }
@@ -73,7 +77,20 @@ function pools(r) {
 const uniq = L => { const m = new Map(); L.forEach(x => { const o = m.get(x.addr); if (!o || x.liq > o.liq) m.set(x.addr, x) }); return [...m.values()] };
 
 /* ---------- RPC + wallet ---------- */
-async function rpc(method, params) { const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result }
+const RPCS = [...new Set([RPC, 'https://mainnet.base.org', 'https://base-rpc.publicnode.com', 'https://base.llamarpc.com', 'https://1rpc.io/base'])]; let rpcI = 0;
+async function rpc(method, params) {
+  let err;
+  for (let k = 0; k < RPCS.length; k++) {
+    const url = RPCS[(rpcI + k) % RPCS.length];
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+      if (r.status === 429 || r.status >= 500) throw new Error('rpc ' + r.status);
+      const j = await r.json(); if (j.error) { if (/rate|limit|busy/i.test(j.error.message || '')) throw new Error(j.error.message); throw Object.assign(new Error(j.error.message), { fatal: 1 }) }
+      rpcI = (rpcI + k) % RPCS.length; return j.result;
+    } catch (e) { if (e.fatal) throw e; err = e }
+  }
+  throw err || new Error('Base RPC unreachable');
+}
 const pad32 = h => String(h).replace(/^0x/, '').toLowerCase().padStart(64, '0');
 async function erc20Bal(token, who) { const r = await rpc('eth_call', [{ to: token, data: '0x70a08231' + pad32(who) }, 'latest']); return BigInt(r && r !== '0x' ? r : 0) }
 async function ethBal(who) { return BigInt(await rpc('eth_getBalance', [who, 'latest'])) }
@@ -280,7 +297,7 @@ async function openToken(addr) {
     headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh();
     document.title = `${S.tok.sym} ${px(p.p)} · Corvel`;
     const held = ls.get('held', []); if (!held.includes(addr)) { held.unshift(addr); ls.set('held', held.slice(0, 40)) }
-  } catch (e) { S.tok = null; S.pool = null; $('th').innerHTML = `<div class="emp" style="width:100%">${esc(e.message || 'Could not open this token.')}</div>`; setSide(S.side) }
+  } catch (e) { S.tok = null; S.pool = null; $('th').innerHTML = `<div class="emp" style="width:100%;cursor:pointer" id="thR">${esc(/fetch|network|load failed/i.test(e.message || '') ? 'Could not reach market data. Tap to retry.' : (e.message || 'Could not open this token.'))}</div>`; const R = $('thR'); if (R) R.onclick = () => openToken(addr); setSide(S.side) }
 }
 async function poolRefresh() { try { const L = pools(await gt(`/networks/base/pools/${S.pool.pool}?${INC}`, 15000)); const p = L.find(x => x.addr === S.tok.addr); if (p) { S.pool = Object.assign(S.pool, p); headR() } } catch {} }
 function headR() {
