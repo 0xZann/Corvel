@@ -158,7 +158,7 @@ async function waitTx(h) { for (let i = 0; i < 90; i++) { await sleep(1500); con
 
 /* ---------- menu + routing ---------- */
 const ROWS = [['trade', 'Trade', 'Base memes, charts, one-tap buys', '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'], ['stocks', 'Stocks', 'Verified tokenized stocks', '<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>'], ['portfolio', 'Portfolio', 'Your Base wallet', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'], ['home', 'Home', 'Back to the start', '<path d="M3 11l9-7 9 7v9H3z"/>']];
-$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="#${k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span></a>`).join('');
+$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="${k === 'home' ? '/' : '/' + k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span></a>`).join('');
 function closeMenu() { $('mm').hidden = true; $('mmb').hidden = true; $('mm').style.transform = ''; $('hb').setAttribute('aria-expanded', 'false') }
 $('hb').onclick = () => { const o = $('mm').hidden; if (!o) return closeMenu(); $('mm').hidden = false; $('mmb').hidden = false; $('hb').setAttribute('aria-expanded', 'true') };
 $('mmb').onclick = closeMenu;
@@ -174,19 +174,28 @@ if (/^https?:\/\/t\.me\/.+/.test(CFG.telegram)) $('fnav').insertAdjacentHTML('be
 
 let VIEW = 'home';
 const VIEWS = { home: 'home', trade: 'tradeV', stocks: 'stocksV', portfolio: 'portfolioV', terms: 'termsV', privacy: 'privacyV' };
+const PANES = ['list', 'chart', 'trades', 'safety'], PNAME = { list: 'tokens', chart: 'chart', trades: 'trades', safety: 'safety' };
+function nav(path, replace) { if (path === location.pathname) return route(); history[replace ? 'replaceState' : 'pushState'](null, '', path); route() }
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+  const u = new URL(a.href, location.href); if (u.origin !== location.origin || u.pathname.startsWith('/api/') || /\.[a-z0-9]+$/i.test(u.pathname)) return;
+  const seg = u.pathname.split('/')[1] || 'home'; if (!VIEWS[seg] && seg !== 'home') return;
+  e.preventDefault(); nav(u.pathname);
+});
+addEventListener('popstate', route);
 function route() {
-  const h = location.hash.replace(/^#\/?/, ''), [v, arg] = h.split('/'); VIEW = VIEWS[v] ? v : 'home';
+  if (location.hash.length > 1) { const old = location.hash.replace(/^#\/?/, ''); history.replaceState(null, '', '/' + old) }
+  const parts = location.pathname.split('/').filter(Boolean), v = parts[0] || 'home', arg = parts[1], pn = parts[2]; VIEW = VIEWS[v] ? v : 'home';
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== VIEW;
   document.querySelectorAll('.xn a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === VIEW));
   closeMenu(); $('term').classList.remove('sheet');
   if (VIEW !== 'trade' || !arg) scrollTo(0, 0);
   if (VIEW === 'home') homeLoad();
-  if (VIEW === 'trade') { termInit(); if (arg && ADDR.test(arg)) { if (!S.tok || S.tok.addr !== arg.toLowerCase()) openToken(arg); if ($('term').dataset.p === 'list') setP('chart') } }
+  if (VIEW === 'trade') { termInit(); const P = Object.keys(PNAME).find(k => PNAME[k] === pn); if (arg && ADDR.test(arg)) { if (!S.tok || S.tok.addr !== arg.toLowerCase()) openToken(arg); setP(P || ($('term').dataset.p === 'list' ? 'chart' : $('term').dataset.p), true) } else if (P) setP(P, true) }
   if (VIEW === 'stocks') stR();
   if (VIEW === 'portfolio') pfLoad();
   document.title = VIEW === 'trade' && S.tok ? `${S.tok.sym} ${px(S.pool && S.pool.p)} · Corvel` : 'Corvel | Trade what\'s moving on Base';
 }
-addEventListener('hashchange', route);
 const scH = () => document.querySelector('.xh').classList.toggle('sc', scrollY > 8); addEventListener('scroll', scH, { passive: true }); scH();
 const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target) } }), { threshold: .08 });
 document.querySelectorAll('.rv').forEach(el => rio.observe(el));
@@ -227,11 +236,11 @@ async function homeLoad() {
   try {
     const L = uniq(pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     if (!L.length) return;
-    $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="#trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
+    $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
     const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     window.__ciDone && window.__ciDone();
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
-    const h = L[0]; $('hcard').href = '#trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
+    const h = L[0]; $('hcard').href = '/trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
     homeBars = await ohlcv(h.pool, h.addr, '15m'); drawCandles($('hc'), homeBars, { vol: false });
     gt('/networks/base/new_pools?' + INC + '&page=1', 30000).then(r => { $('sNew').textContent = pools(r).filter(x => Date.now() - new Date(x.created) < 3600e3).length + (pools(r).length >= 20 ? '+' : '') }).catch(() => {});
     rpc('eth_gasPrice', []).then(g => $('sGas').textContent = (parseInt(g, 16) / 1e9).toFixed(3) + ' gwei').catch(() => {});
@@ -248,7 +257,7 @@ function termInit() {
   $('ltabs').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; S.list = b.dataset.l; [...$('ltabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('q').value = ''; listLoad(true) };
   let qT; $('q').oninput = () => { clearTimeout(qT); qT = setTimeout(search, 350) };
   $('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(qT); search() } };
-  $('lst').onclick = e => { const r = e.target.closest('[data-a]'); if (r) { location.hash = '#trade/' + r.dataset.a; setP('chart') } };
+  $('lst').onclick = e => { const r = e.target.closest('[data-a]'); if (r) { nav('/trade/' + r.dataset.a); setP('chart') } };
   $('mt').onclick = e => { const b = e.target.closest('[data-p]'); if (b) setP(b.dataset.p) };
   $('tfs').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || !S.pool) return; S.tf = b.dataset.tf; [...$('tfs').querySelectorAll('[data-tf]')].forEach(x => x.setAttribute('aria-pressed', x === b)); loadBars() };
   document.querySelector('#pfm .side').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setSide(b.dataset.s) };
@@ -270,7 +279,7 @@ function termInit() {
   setInterval(() => { if (VIEW === 'trade' && !document.hidden && S.pool) loadBars(true) }, 30000);
   if (matchMedia('(max-width:760px)').matches) setP(S.tok ? 'chart' : 'list');
 }
-function setP(p) { $('term').dataset.p = p; [...$('mt').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.p === p)); if (p === 'chart') requestAnimationFrame(drawT) }
+function setP(p, fromRoute) { $('term').dataset.p = p; if (!fromRoute && VIEW === 'trade' && S.tok && $('mt').offsetParent) { const t = '/trade/' + S.tok.addr + '/' + PNAME[p]; if (t !== location.pathname) history.replaceState(null, '', t) } [...$('mt').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.p === p)); if (p === 'chart') requestAnimationFrame(drawT) }
 function slipUI() { document.querySelectorAll('.slp [data-sl]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sl === S.slip)) }
 let listT = 0;
 async function listLoad(force) {
@@ -293,7 +302,7 @@ function listR() {
 }
 async function search() {
   const q = $('q').value.trim(); if (!q) { listLoad(true); return }
-  if (ADDR.test(q)) { location.hash = '#trade/' + q; setP('chart'); return }
+  if (ADDR.test(q)) { nav('/trade/' + q.toLowerCase()); setP('chart'); return }
   $('lst').innerHTML = '<div class="emp">Searching…</div>';
   try { S.rows = uniq(pools(await gt('/search/pools?query=' + encodeURIComponent(q) + '&network=base&' + INC, 30000))); listR() }
   catch (e) { $('lst').innerHTML = `<div class="emp">${esc(e.message)}</div>` }
@@ -437,11 +446,11 @@ const stkBy = a => STK.find(x => x.addr.toLowerCase() === String(a || '').toLowe
 const stkLike = sym => { const t = tkN(sym); return t ? STK.find(x => { const o = tkN(x.s), b = o.slice(0, -1); return t === o || t === b || t === 'X' + b || t === b + 'X' }) : null };
 const STD = { NVDAc: 'nvidia.com', METAc: 'meta.com', AAPLc: 'apple.com', GOOGLc: 'google.com', AMZNc: 'amazon.com', MSFTc: 'microsoft.com', MSTRc: 'strategy.com', SNDKc: 'sandisk.com', SPCXc: 'spacex.com', TSLAc: 'tesla.com' };
 const stIc = x => `<span class="tki sl">${esc(tkN(x.s).slice(0, 3))}<img src="https://www.google.com/s2/favicons?domain=${STD[x.s]}&sz=128" alt="" loading="lazy" onerror="this.remove()"></span>`;
-function stHome() { $('hStk').innerHTML = STK.map(x => `<a class="stc" href="#trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('') }
+function stHome() { $('hStk').innerHTML = STK.map(x => `<a class="stc" href="/trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('') }
 async function stLoad() { if (Date.now() - STX.at < 60000) return; STX.at = Date.now(); try { const r = await gt('/networks/base/tokens/multi/' + STK.map(x => x.addr).join(','), 60000); (r.data || []).forEach(t => { const a = t.attributes || {}; STX.d[String(a.address).toLowerCase()] = { p: +a.price_usd || 0, vol: +((a.volume_usd || {}).h24) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, img: a.image_url && !/missing/.test(a.image_url) ? a.image_url : '' } }) } catch { STX.at = 0 } }
 async function stR() {
   $('stN').textContent = STK.length + ' stocks';
-  const draw = () => { $('stT').innerHTML = '<table><thead><tr><th>Stock</th><th>Price</th><th>24h volume</th><th>Contract</th><th></th></tr></thead><tbody>' + STK.map(x => { const d = STX.d[x.addr.toLowerCase()] || {}; return `<tr><td><span class="nm">${stIc(x)}<span><b>${esc(x.s)}</b> <span class="pill ok">Verified</span><small>${esc(x.n)}</small></span></span></td><td class="n">${d.p ? px(d.p) : '—'}</td><td class="n">${d.vol ? cmp(d.vol) : '—'}</td><td class="n mu">${shortA(x.addr)} <a href="https://basescan.org/token/${x.addr}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td><td><a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="#trade/${x.addr.toLowerCase()}">Trade</a></td></tr>` }).join('') + '</tbody></table>'; stHome() };
+  const draw = () => { $('stT').innerHTML = '<table><thead><tr><th>Stock</th><th>Price</th><th>24h volume</th><th>Contract</th><th></th></tr></thead><tbody>' + STK.map(x => { const d = STX.d[x.addr.toLowerCase()] || {}; return `<tr><td><span class="nm">${stIc(x)}<span><b>${esc(x.s)}</b> <span class="pill ok">Verified</span><small>${esc(x.n)}</small></span></span></td><td class="n">${d.p ? px(d.p) : '—'}</td><td class="n">${d.vol ? cmp(d.vol) : '—'}</td><td class="n mu">${shortA(x.addr)} <a href="https://basescan.org/token/${x.addr}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td><td><a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="/trade/${x.addr.toLowerCase()}">Trade</a></td></tr>` }).join('') + '</tbody></table>'; stHome() };
   draw(); await stLoad(); draw();
 }
 $('vfF').onsubmit = async e => {
@@ -457,7 +466,7 @@ $('vfF').onsubmit = async e => {
 /* ---------- PORTFOLIO ---------- */
 async function pfLoad() {
   const H = ls.get('hist', []);
-  $('pfX').innerHTML = H.length ? '<table><thead><tr><th>When</th><th>Side</th><th>Token</th><th>Paid</th><th>Got</th><th></th></tr></thead><tbody>' + H.slice(0, 30).map(x => `<tr><td class="mu">${ago(x.t)} ago</td><td class="${x.side === 'buy' ? 'up' : 'dn'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</td><td><a href="#trade/${x.addr}" style="text-decoration:none"><b>${esc(x.sym)}</b></a></td><td class="n">${esc(num(x.inAmt))} ${x.side === 'buy' ? esc(x.base || 'ETH') : esc(x.sym)}</td><td class="n">${esc(num(x.outAmt))} ${x.side === 'buy' ? esc(x.sym) : esc(x.base || 'ETH')}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td></tr>`).join('') + '</tbody></table>' : '<div class="emp">No trades on Corvel from this browser yet.</div>';
+  $('pfX').innerHTML = H.length ? '<table><thead><tr><th>When</th><th>Side</th><th>Token</th><th>Paid</th><th>Got</th><th></th></tr></thead><tbody>' + H.slice(0, 30).map(x => `<tr><td class="mu">${ago(x.t)} ago</td><td class="${x.side === 'buy' ? 'up' : 'dn'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</td><td><a href="/trade/${x.addr}" style="text-decoration:none"><b>${esc(x.sym)}</b></a></td><td class="n">${esc(num(x.inAmt))} ${x.side === 'buy' ? esc(x.base || 'ETH') : esc(x.sym)}</td><td class="n">${esc(num(x.outAmt))} ${x.side === 'buy' ? esc(x.sym) : esc(x.base || 'ETH')}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td></tr>`).join('') + '</tbody></table>' : '<div class="emp">No trades on Corvel from this browser yet.</div>';
   if (!wallet) { $('pfT').textContent = '—'; $('pfW').innerHTML = 'Connect a wallet to see your tokens.'; $('pfH').innerHTML = '<div class="emp"><button class="sb" onclick="connect()">Connect wallet</button></div>'; $('pfN').textContent = ''; return }
   $('pfW').textContent = shortA(wallet) + ' · tokens you traded or opened on Corvel, plus verified stocks'; $('pfH').innerHTML = '<div class="emp">Loading balances…</div>';
   try {
@@ -468,7 +477,7 @@ async function pfLoad() {
     const rows = [{ sym: 'ETH', name: 'Ether', img: '', amt: eth, p: ETHUSD, a: null }].concat(own.map(x => { const t = info[x.a] || {}; const d = t.decimals != null ? +t.decimals : 18; return { sym: t.symbol || shortA(x.a), name: t.name || '', img: t.image_url && !/missing/.test(t.image_url) ? t.image_url : '', amt: +fromUnits(x.raw, d), p: +t.price_usd || 0, a: x.a } }));
     rows.forEach(r => r.v = r.amt * r.p); rows.sort((x, y) => y.v - x.v); const tot = rows.reduce((s, r) => s + r.v, 0);
     $('pfT').textContent = cmp(tot).replace(/\.0K/, 'K'); $('pfN').textContent = rows.length + (rows.length === 1 ? ' token' : ' tokens');
-    $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="#trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
+    $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="/trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
   } catch (e) { $('pfH').innerHTML = `<div class="emp">${esc(e.message || 'Could not load balances.')}</div>` }
 }
 window.connect = connect;

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><base href="/">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corvel | Trade what's moving on Base</title>
 <meta name="description" content="A meme coin terminal for Base. New pairs as they land, a chart for every token, safety checks before you buy, and one-tap buys from your own wallet.">
@@ -387,8 +387,8 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
 <div class="ci" id="ci" aria-hidden="true"><div class="in"><div class="lg"><i></i><i></i><i></i><img src="logo.svg" alt=""></div><div class="wd"><span style="animation-delay:0.35s">C</span><span style="animation-delay:0.40s">o</span><span style="animation-delay:0.45s">r</span><span style="animation-delay:0.50s">v</span><span style="animation-delay:0.55s">e</span><span style="animation-delay:0.60s">l</span></div><div class="tg">Meme terminal · Base</div><div class="bar"><b id="ciB"></b></div></div></div>
 <script>(function(){var d=document.documentElement,c=document.getElementById('ci');try{if(sessionStorage.getItem('cv:in')||matchMedia('(prefers-reduced-motion: reduce)').matches){c.remove();return}}catch(e){}d.classList.add('ld');var b=document.getElementById('ciB'),t0=Date.now(),p=0,done=false;var tk=setInterval(function(){p=Math.min(p+(90-p)*.12,90);b.style.width=p+'%'},120);window.__ciDone=function(){if(done)return;done=true;var w=Math.max(0,1700-(Date.now()-t0));setTimeout(function(){clearInterval(tk);b.style.width='100%';setTimeout(function(){c.classList.add('out');d.classList.remove('ld');try{sessionStorage.setItem('cv:in','1')}catch(e){}setTimeout(function(){c.remove()},1100)},280)},w)};setTimeout(window.__ciDone,3200)})()</script>
 <header class="xh">
-  <a class="xl" href="#home"><img src="logo.svg" alt="" width="28" height="28">Corvel</a>
-  <nav class="xn" aria-label="App"><a href="#trade" data-v="trade">Trade</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#portfolio" data-v="portfolio">Portfolio</a></nav>
+  <a class="xl" href="/"><img src="logo.svg" alt="" width="28" height="28">Corvel</a>
+  <nav class="xn" aria-label="App"><a href="/trade" data-v="trade">Trade</a><a href="/stocks" data-v="stocks">Stocks</a><a href="/portfolio" data-v="portfolio">Portfolio</a></nav>
   <div class="xr"><button class="wb" id="wb">Connect wallet</button><button class="hb" id="hb" aria-label="Menu" aria-expanded="false" aria-controls="mm"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button></div>
 </header>
 <div class="mmb" id="mmb" hidden></div><div class="mm" id="mm" hidden><nav class="mrows" id="mrows"></nav><button class="wb" id="wb2">Connect wallet</button></div>
@@ -401,7 +401,7 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
     <span class="bpill rv"><b>Built on</b><span class="bm"><img src="base-mark.svg" alt="" width="12" height="12">Base</span></span>
     <h1 class="h1 rv">Trade what's<br><em>moving.</em></h1>
     <p class="lede rv">Corvel is a meme coin terminal for Base. New pairs the minute they land, a chart for every token, safety checks before you buy, and one-tap buys from your own wallet.</p>
-    <div class="hcta rv"><a class="btn" href="#trade">Start trading</a><a class="btn2" href="#stocks">Verified stocks</a></div>
+    <div class="hcta rv"><a class="btn" href="/trade">Start trading</a><a class="btn2" href="/stocks">Verified stocks</a></div>
     <div class="fine rv"><span>No sign-up</span><span>Safety check on every token</span><span>Settles on Base</span></div>
    </div>
    <div class="orbit rv" id="orbit" aria-hidden="true"><div class="sky" id="sky"></div><div class="oglow"></div><div class="o3d" id="o3d"><div class="rg rg2"></div><div class="rg rg1"></div><i class="rip"></i><i class="rip"></i><i class="rip"></i></div><div class="emb" id="emb"><img src="logo.svg" alt=""></div><div class="ofront"><div class="o3d" id="o3f"><div class="rg rg2"></div><div class="rg rg1"></div></div></div><div id="sats"></div></div>
@@ -409,10 +409,10 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
  </div>
  <div class="strip"><div class="slbl">Trending on Base</div><div class="tape" aria-label="Trending tokens"><div id="tape"></div></div></div>
  <div class="wrap">
-  <section class="sec"><div class="shead"><div><p class="k rv">Live on Base</p><h2 class="h2 rv">The chart, <em>right now.</em></h2></div><a class="btn rv" href="#trade">Open the terminal<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+  <section class="sec"><div class="shead"><div><p class="k rv">Live on Base</p><h2 class="h2 rv">The chart, <em>right now.</em></h2></div><a class="btn rv" href="/trade">Open the terminal<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
    <div class="stage rv" style="margin-top:22px">
-    <a class="card" id="hcard" href="#trade" style="text-decoration:none"><div class="ch"><span class="tki" id="hIc"></span><b id="hSym">Loading…</b><span class="n" id="hPx"></span><span class="n" id="hCh"></span><span class="sp"></span><span class="n mu" id="hTf">15m</span></div><div class="hcv"><canvas id="hc"></canvas></div></a>
-    <div class="card"><div class="kh"><span><i></i>Trending on Base</span><a href="#trade">Open terminal</a></div><div id="hBoard"></div></div>
+    <a class="card" id="hcard" href="/trade" style="text-decoration:none"><div class="ch"><span class="tki" id="hIc"></span><b id="hSym">Loading…</b><span class="n" id="hPx"></span><span class="n" id="hCh"></span><span class="sp"></span><span class="n mu" id="hTf">15m</span></div><div class="hcv"><canvas id="hc"></canvas></div></a>
+    <div class="card"><div class="kh"><span><i></i>Trending on Base</span><a href="/trade">Open terminal</a></div><div id="hBoard"></div></div>
    </div>
   </section>
   <section class="sec nums">
@@ -424,14 +424,14 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
   <section class="sec">
    <p class="k rv">The terminal</p><h2 class="h2 rv">Everything before<br>the buy, in <em>one place.</em></h2>
    <ol class="idx feat">
-    <li class="rv"><a href="#trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="no">01</span><b>New pairs</b><p>Fresh pools from Uniswap, Aerodrome and the rest, with age, liquidity and buyers the moment they show up.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
-    <li class="rv"><a href="#trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M8 15v-4M8 9V7M13 17v-6M13 9V6M18 13V9M18 7V4"/><rect x="6.6" y="9" width="2.8" height="6" rx=".6"/><rect x="11.6" y="9" width="2.8" height="8" rx=".6"/><rect x="16.6" y="7" width="2.8" height="6" rx=".6"/></svg></span><span class="no">02</span><b>Live chart</b><p>Candles from 1 minute to 1 day, plus every swap as it happens, so you see who is buying before you do.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
-    <li class="rv"><a href="#trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span><span class="no">03</span><b>Safety check</b><p>Honeypot, buy and sell tax, owner rights, locked liquidity and top holders, checked on every token you open.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
-    <li class="rv"><a href="#trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span class="no">04</span><b>One-tap buy</b><p>Pick an amount of ETH and confirm in your wallet. Best route across Base DEXs, tokens land straight in your wallet.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
+    <li class="rv"><a href="/trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3.2"/></svg></span><span class="no">01</span><b>New pairs</b><p>Fresh pools from Uniswap, Aerodrome and the rest, with age, liquidity and buyers the moment they show up.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
+    <li class="rv"><a href="/trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M8 15v-4M8 9V7M13 17v-6M13 9V6M18 13V9M18 7V4"/><rect x="6.6" y="9" width="2.8" height="6" rx=".6"/><rect x="11.6" y="9" width="2.8" height="8" rx=".6"/><rect x="16.6" y="7" width="2.8" height="6" rx=".6"/></svg></span><span class="no">02</span><b>Live chart</b><p>Candles from 1 minute to 1 day, plus every swap as it happens, so you see who is buying before you do.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
+    <li class="rv"><a href="/trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.3-7 10-4-1.7-7-5.4-7-10V6z"/><path d="M8.8 12.2l2.2 2.2 4.4-4.6"/></svg></span><span class="no">03</span><b>Safety check</b><p>Honeypot, buy and sell tax, owner rights, locked liquidity and top holders, checked on every token you open.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
+    <li class="rv"><a href="/trade"><span class="fic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></svg></span><span class="no">04</span><b>One-tap buy</b><p>Pick an amount of ETH and confirm in your wallet. Best route across Base DEXs, tokens land straight in your wallet.</p><i><svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></i></a></li>
    </ol>
   </section>
   <section class="sec split">
-   <div><p class="k rv">Stocks</p><h2 class="h2 rv">Real shares.<br><em>On Base.</em></h2><p class="rv">Coinbase issues tokenized shares on Base, each backed 1:1 by a real share in custody. Copycat tokens borrow the same tickers. Corvel marks the official contracts and flags the rest.</p><a class="btn rv" href="#stocks" style="margin-top:22px">Check a token address<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+   <div><p class="k rv">Stocks</p><h2 class="h2 rv">Real shares.<br><em>On Base.</em></h2><p class="rv">Coinbase issues tokenized shares on Base, each backed 1:1 by a real share in custody. Copycat tokens borrow the same tickers. Corvel marks the official contracts and flags the rest.</p><a class="btn rv" href="/stocks" style="margin-top:22px">Check a token address<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
    <div class="stg" id="hStk"></div>
   </section>
   <section class="sec faq">
@@ -445,7 +445,7 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
    </div>
   </section>
   <div class="bigw" aria-hidden="true">Corvel</div>
-  <footer class="ft"><a class="xl" href="#home"><img src="logo.svg" alt="" width="24" height="24">Corvel</a><nav id="fnav"><a href="#trade">Trade</a><a href="#stocks">Stocks</a><a href="#portfolio">Portfolio</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav><p>Meme coins are extremely risky and can lose all their value. Nothing here is financial advice.</p></footer>
+  <footer class="ft"><a class="xl" href="/"><img src="logo.svg" alt="" width="24" height="24">Corvel</a><nav id="fnav"><a href="/trade">Trade</a><a href="/stocks">Stocks</a><a href="/portfolio">Portfolio</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></nav><p>Meme coins are extremely risky and can lose all their value. Nothing here is financial advice.</p></footer>
  </div>
 </main>
 
