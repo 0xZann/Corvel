@@ -344,9 +344,40 @@ body{background:transparent}html{background:#06070A}
 .tape{background:linear-gradient(90deg,rgba(0,82,255,.06),rgba(255,255,255,.02),rgba(0,82,255,.06))}
 #home{overflow-x:clip}
 .bigw{margin-top:clamp(50px,7vw,100px);text-align:center;font:800 clamp(80px,21vw,300px)/.8 var(--ss);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1px rgba(120,150,220,.16);background:linear-gradient(180deg,rgba(77,134,255,.16),transparent 75%);-webkit-background-clip:text;background-clip:text;user-select:none;overflow:hidden}
+
+/* intro */
+.ci{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#05070C;overflow:hidden;transition:transform 1s cubic-bezier(.76,0,.24,1),border-radius 1s cubic-bezier(.76,0,.24,1);will-change:transform}
+.ci::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(120,150,230,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,230,.07) 1px,transparent 1px);background-size:64px 64px;-webkit-mask:radial-gradient(circle at 50% 50%,#000,transparent 65%);mask:radial-gradient(circle at 50% 50%,#000,transparent 65%);animation:ciG 2.4s ease-out both}
+.ci::after{content:"";position:absolute;width:70vmax;height:70vmax;border-radius:50%;background:radial-gradient(closest-side,rgba(0,82,255,.28),transparent);animation:ciGl 2.4s ease-out both}
+.ci .in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+.ci .lg{position:relative;width:92px;height:92px}
+.ci .lg img{position:relative;z-index:2;width:100%;height:100%;border-radius:24px;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 20px 60px rgba(0,82,255,.55);animation:ciL 1s cubic-bezier(.2,.8,.2,1) both}
+.ci .lg i{position:absolute;inset:0;border-radius:50%;border:1.5px solid rgba(77,134,255,.7);opacity:0;animation:ciR 1.8s cubic-bezier(.2,.6,.3,1) infinite}
+.ci .lg i:nth-child(2){animation-delay:.45s}.ci .lg i:nth-child(3){animation-delay:.9s}
+.ci .wd{margin-top:26px;display:flex;overflow:hidden;font:800 34px/1.1 var(--ss);letter-spacing:-.03em;color:#fff}
+.ci .wd span{display:inline-block;transform:translateY(110%);animation:ciW .7s cubic-bezier(.2,.8,.2,1) forwards}
+.ci .tg{margin-top:10px;font:400 12px var(--mono);letter-spacing:.22em;text-transform:uppercase;color:#7F9BD6;opacity:0;animation:ciF .6s .75s ease forwards}
+.ci .bar{margin-top:30px;width:160px;height:2px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden}
+.ci .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#0052FF,#9CC0FF);box-shadow:0 0 12px rgba(77,134,255,.8);transition:width .5s ease}
+.ci.out{transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 22% 22%}
+.ci.out .in{transition:transform .8s cubic-bezier(.76,0,.24,1),opacity .5s;transform:translateY(-60px) scale(.94);opacity:0}
+@keyframes ciL{from{opacity:0;transform:scale(.6) rotate(-8deg);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+@keyframes ciR{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes ciW{to{transform:none}}
+@keyframes ciF{to{opacity:1}}
+@keyframes ciG{from{opacity:0;transform:scale(1.15)}to{opacity:1;transform:none}}
+@keyframes ciGl{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+html.ld body{overflow:hidden}
+html.ld .hgrid .rv,html.ld .hgrid .orbit{opacity:0!important;transform:translateY(40px)!important;transition:none!important}
+.hgrid .rv,.hgrid .orbit{transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.hgrid .bpill{transition-delay:.15s}.hgrid h1{transition-delay:.25s}.hgrid .lede{transition-delay:.38s}.hgrid .hcta{transition-delay:.48s}.hgrid .fine{transition-delay:.56s}.hgrid .orbit{transition-delay:.3s}
+html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s,transform .8s .2s,background .3s,border-color .3s}
+@media(prefers-reduced-motion:reduce){.ci{display:none}}
 </style>
 </head>
 <body>
+<div class="ci" id="ci" aria-hidden="true"><div class="in"><div class="lg"><i></i><i></i><i></i><img src="logo.svg" alt=""></div><div class="wd"><span style="animation-delay:0.35s">C</span><span style="animation-delay:0.40s">o</span><span style="animation-delay:0.45s">r</span><span style="animation-delay:0.50s">v</span><span style="animation-delay:0.55s">e</span><span style="animation-delay:0.60s">l</span></div><div class="tg">Meme terminal · Base</div><div class="bar"><b id="ciB"></b></div></div></div>
+<script>(function(){var d=document.documentElement,c=document.getElementById('ci');try{if(sessionStorage.getItem('cv:in')||matchMedia('(prefers-reduced-motion: reduce)').matches){c.remove();return}}catch(e){}d.classList.add('ld');var b=document.getElementById('ciB'),t0=Date.now(),p=0,done=false;var tk=setInterval(function(){p=Math.min(p+(90-p)*.12,90);b.style.width=p+'%'},120);window.__ciDone=function(){if(done)return;done=true;var w=Math.max(0,1700-(Date.now()-t0));setTimeout(function(){clearInterval(tk);b.style.width='100%';setTimeout(function(){c.classList.add('out');d.classList.remove('ld');try{sessionStorage.setItem('cv:in','1')}catch(e){}setTimeout(function(){c.remove()},1100)},280)},w)};setTimeout(window.__ciDone,3200)})()</script>
 <header class="xh">
   <a class="xl" href="#home"><img src="logo.svg" alt="" width="28" height="28">Corvel</a>
   <nav class="xn" aria-label="App"><a href="#trade" data-v="trade">Trade</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#portfolio" data-v="portfolio">Portfolio</a></nav>
