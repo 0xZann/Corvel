@@ -58,7 +58,7 @@ a{color:inherit}button,input{font:inherit;color:inherit}button{cursor:pointer}
 .lnk:hover{border-color:var(--ac2)}.lnk svg{width:14px;height:14px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
 .tki{position:relative;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#151B27;color:var(--ac2);font:700 11px var(--mono)}
-.tki img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.tki img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}.tki.sl img{object-fit:contain;padding:18%}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:4px;font:700 10px var(--mono);letter-spacing:.04em;text-transform:uppercase}
 .pill.new{background:rgba(77,134,255,.16);color:#8FB2FF}.pill.ok{background:rgba(34,201,154,.14);color:var(--up)}.pill.bad{background:rgba(246,70,93,.16);color:#FF7C8D}.pill.wn{background:rgba(245,185,65,.15);color:var(--warn)}
 /* home */
@@ -252,6 +252,7 @@ body{background:transparent}html{background:#06070A}
 .bpill{display:inline-flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);font-size:12px;color:var(--mu)}
 .bpill b{padding:3px 9px;border-radius:999px;background:#fff;color:#000;font-weight:700}
 .lede{color:var(--mu);font-size:clamp(16px,1.4vw,19px);max-width:54ch;line-height:1.6;margin:0 0 22px}
+.shead .btn,.split .btn{border-radius:12px;flex:none}
 .hgrid .btn{border-radius:12px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 30px -12px rgba(255,255,255,.5)}
 .hgrid .btn2{border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
 .fine{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:13px;color:#6B717C}
@@ -308,7 +309,7 @@ body{background:transparent}html{background:#06070A}
  </div>
  <div class="strip"><div class="slbl">Trending on Base</div><div class="tape" aria-label="Trending tokens"><div id="tape"></div></div></div>
  <div class="wrap">
-  <section class="sec"><div class="shead"><div><p class="k rv">Live on Base</p><h2 class="h2 rv">The chart, <em>right now.</em></h2></div><a class="lnk rv" href="#trade">Open the terminal<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+  <section class="sec"><div class="shead"><div><p class="k rv">Live on Base</p><h2 class="h2 rv">The chart, <em>right now.</em></h2></div><a class="btn rv" href="#trade">Open the terminal<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
    <div class="stage rv" style="margin-top:22px">
     <a class="card" id="hcard" href="#trade" style="text-decoration:none"><div class="ch"><span class="tki" id="hIc"></span><b id="hSym">Loading…</b><span class="n" id="hPx"></span><span class="n" id="hCh"></span><span class="sp"></span><span class="n mu" id="hTf">15m</span></div><div class="hcv"><canvas id="hc"></canvas></div></a>
     <div class="card"><div class="kh"><span><i></i>Trending on Base</span><a href="#trade">Open terminal</a></div><div id="hBoard"></div></div>
@@ -330,7 +331,7 @@ body{background:transparent}html{background:#06070A}
    </ol>
   </section>
   <section class="sec split">
-   <div><p class="k rv">Stocks</p><h2 class="h2 rv">Real shares.<br><em>On Base.</em></h2><p class="rv">Coinbase issues tokenized shares on Base, each backed 1:1 by a real share in custody. Copycat tokens borrow the same tickers. Corvel marks the official contracts and flags the rest.</p><a class="lnk rv" href="#stocks">Check a token address<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+   <div><p class="k rv">Stocks</p><h2 class="h2 rv">Real shares.<br><em>On Base.</em></h2><p class="rv">Coinbase issues tokenized shares on Base, each backed 1:1 by a real share in custody. Copycat tokens borrow the same tickers. Corvel marks the official contracts and flags the rest.</p><a class="btn rv" href="#stocks" style="margin-top:22px">Check a token address<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
    <div class="stg" id="hStk"></div>
   </section>
   <section class="sec faq">
@@ -343,7 +344,6 @@ body{background:transparent}html{background:#06070A}
     <details><summary>Do I need to sign up?</summary><p>No. Connect a wallet on Base and that is your account.</p></details>
    </div>
   </section>
-  <section class="end"><h2 class="h2 rv">Your wallet<br>is the <em>account.</em></h2><a class="btn rv" href="#trade">Open the terminal<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></section>
   <footer class="ft"><a class="xl" href="#home"><img src="logo.svg" alt="" width="24" height="24">Corvel</a><nav id="fnav"><a href="#trade">Trade</a><a href="#stocks">Stocks</a><a href="#portfolio">Portfolio</a><a href="#terms">Terms</a><a href="#privacy">Privacy</a></nav><p>Meme coins are extremely risky and can lose all their value. Nothing here is financial advice.</p></footer>
  </div>
 </main>

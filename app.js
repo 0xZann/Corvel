@@ -396,7 +396,8 @@ const STX = { d: {}, at: 0 };
 const tkN = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
 const stkBy = a => STK.find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
 const stkLike = sym => { const t = tkN(sym); return t ? STK.find(x => { const o = tkN(x.s), b = o.slice(0, -1); return t === o || t === b || t === 'X' + b || t === b + 'X' }) : null };
-const stIc = x => ic(tkN(x.s).slice(0, 4), (STX.d[x.addr.toLowerCase()] || {}).img);
+const STD = { NVDAc: 'nvidia.com', METAc: 'meta.com', AAPLc: 'apple.com', GOOGLc: 'google.com', AMZNc: 'amazon.com', MSFTc: 'microsoft.com', MSTRc: 'strategy.com', SNDKc: 'sandisk.com', SPCXc: 'spacex.com', TSLAc: 'tesla.com' };
+const stIc = x => `<span class="tki sl">${esc(tkN(x.s).slice(0, 3))}<img src="https://www.google.com/s2/favicons?domain=${STD[x.s]}&sz=128" alt="" loading="lazy" onerror="this.remove()"></span>`;
 function stHome() { $('hStk').innerHTML = STK.map(x => `<a class="stc" href="#trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('') }
 async function stLoad() { if (Date.now() - STX.at < 60000) return; STX.at = Date.now(); try { const r = await gt('/networks/base/tokens/multi/' + STK.map(x => x.addr).join(','), 60000); (r.data || []).forEach(t => { const a = t.attributes || {}; STX.d[String(a.address).toLowerCase()] = { p: +a.price_usd || 0, vol: +((a.volume_usd || {}).h24) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, img: a.image_url && !/missing/.test(a.image_url) ? a.image_url : '' } }) } catch { STX.at = 0 } }
 async function stR() {
