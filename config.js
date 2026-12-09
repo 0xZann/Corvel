@@ -4,7 +4,7 @@ window.CORVEL_CONFIG = {
   walletConnectProjectId: '',
 
   // Social links. Leave the bare https://x.com/ to hide them.
-  x: 'https://x.com/',
+  x: 'https://x.com/CorvelHQ',
   telegram: 'https://t.me/',
 
   // Quick-buy buttons in ETH, and the default slippage (300 = 3%).
