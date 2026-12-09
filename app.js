@@ -121,7 +121,7 @@ async function connect() {
   try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {} await sleep(120);
   const L = walletList(); if (L.length === 1) return useProvider(L[0].provider, L[0].info.name); openWM();
 }
-$('wb').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
+$('wb').onclick = connect; $('wb2').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
 $('wm').onclick = e => { if (e.target === $('wm')) $('wm').hidden = true };
 $('wmB').onclick = e => { const b = e.target.closest('[data-wi]'); if (b) { const w = walletList()[+b.dataset.wi]; useProvider(w.provider, w.info.name) } };
 async function toBase(pv) {
@@ -162,6 +162,7 @@ function route() {
   document.title = VIEW === 'trade' && S.tok ? `${S.tok.sym} ${px(S.pool && S.pool.p)} · Corvel` : 'Corvel | Trade what\'s moving on Base';
 }
 addEventListener('hashchange', route);
+const scH = () => document.querySelector('.xh').classList.toggle('sc', scrollY > 8); addEventListener('scroll', scH, { passive: true }); scH();
 const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target) } }), { threshold: .08 });
 document.querySelectorAll('.rv').forEach(el => rio.observe(el));
 
