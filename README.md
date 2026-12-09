@@ -1,30 +1,21 @@
-# Corvel — Perps for Base
+# Corvel — meme coin terminal on Base
 
-Satu file `index.html` + 2 serverless function. Siap deploy ke Vercel.
+Static site (`index.html` + `app.js`) plus Vercel functions in `api/`.
 
-## Isi
-- `index.html` — landing, terminal Trade (perps + Base spot), Swap, Portfolio, News, Terms, Privacy
-- `config.js` — semua setting (WalletConnect, sosmed, market, token resmi)
-- `api/swap.js` — proxy 0x Swap API v2 di Base (chainId 8453)
-- `api/news.js` — headline dari RSS crypto, di-tag per coin buat news pin di chart
-- `api/verify.js` — `GET /api/verify?address=0x...&symbol=NVDA` → cek token itu saham tokenized resmi atau palsu (buat bot / AI agent)
-- `api/stocks.js` — `GET /api/stocks` → daftar 10 saham resmi
-- `api/_stocks.js` — daftar alamat resmi (sumber: base.org/stocks). Update di sini + di `config.js` (`stocks`) kalau Coinbase nambah saham
-- `news.json` — headline manual (opsional), format: `[{"time":"2026-12-09T10:00:00Z","coin":"ETH","title":"...","source":"...","url":"..."}]`
-- `logo.svg`, `icon.png`, `apple-touch-icon.png`, `og.png`, `vercel.json`
+## What it does
+- **Trade**: Trending / New / Gainers pairs on Base (GeckoTerminal), search or paste a contract, candle chart 1m–1D, live trades, safety check (GoPlus), quick buy/sell with ETH routed by 0x. Everything settles on Base.
+- **Stocks**: official Coinbase tokenized stocks with a fake-ticker checker.
+- **Portfolio**: Base wallet balances for tokens opened/traded on Corvel + trade history (stored in the browser).
 
-## Deploy
-1. Push folder ini ke repo GitHub baru, lalu Import di Vercel (framework: Other).
-2. Vercel → Settings → Environment Variables:
-   - `ZEROX_API_KEY` = API key dari dashboard.0x.org (wajib buat Swap)
-   - `SWAP_FEE_RECIPIENT` + `SWAP_FEE_BPS` (opsional, fee swap ke wallet lu, mis. 20 = 0.2%)
-3. Isi `config.js`: `walletConnectProjectId` (cloud.reown.com), link X/Telegram, dan `tokenAddress` kalau punya token di Base.
-4. Di Reown, tambahin domain lu ke allowlist project.
+## Setup on Vercel
+- `ZEROX_API_KEY` — required for swaps (dashboard.0x.org)
+- `SWAP_FEE_RECIPIENT` + `SWAP_FEE_BPS` — optional fee on every swap, paid in the token the user receives (e.g. 30 = 0.3%)
 
-## Cara kerjanya
-- Perps: data + eksekusi lewat Hyperliquid. User approve "trading key" sekali (bisa trade, gak bisa withdraw). Margin = USDC di akun Hyperliquid.
-- Base spot: list token + candle dari GeckoTerminal (network `base`), swap lewat 0x.
-- Kalau API gagal, halaman otomatis jatuh ke demo data (ada label "Demo data").
+## config.js
+`walletConnectProjectId`, social links, quick-buy amounts, default slippage, optional official token (pinned at the top of Trending), optional Base RPC.
 
-## Ganti nama brand
-Cari-ganti `Corvel` di `index.html`, ganti `logo.svg` + png icon, dan `og.png`.
+## API
+- `/api/swap` — 0x proxy (Base)
+- `/api/security?address=` — GoPlus safety summary
+- `/api/verify?address=` — is it an official tokenized stock
+- `/api/stocks` — official stock list

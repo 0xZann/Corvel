@@ -1,0 +1,430 @@
+/* Corvel: meme coin terminal on Base */
+'use strict';
+const CFG = Object.assign({ walletConnectProjectId: '', x: '', telegram: '', quickBuy: [0.005, 0.01, 0.05, 0.1], slippageBps: 300, tokenSymbol: '', tokenAddress: '', baseRpc: '' }, window.CORVEL_CONFIG || {});
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ADDR = /^0x[0-9a-fA-F]{40}$/;
+const NATIVE = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
+const WETH = '0x4200000000000000000000000000000000000006';
+const QUOTES = new Set([WETH, '0x833589fcd6edb6e08f4c7c32d4f71b54bda02913', '0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca', '0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf', '0x50c5725949a6f0c72e6c4a641f24049a917db0cb'].map(a => a.toLowerCase()));
+const RPC = CFG.baseRpc || 'https://mainnet.base.org';
+const GT = 'https://api.geckoterminal.com/api/v2';
+const ARW = '<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const ls = { get(k, d) { try { const v = localStorage.getItem('cv:' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('cv:' + k, JSON.stringify(v)) } catch {} } };
+
+/* ---------- formatting ---------- */
+const SUB = '₀₁₂₃₄₅₆₇₈₉';
+function px(v) {
+  v = +v; if (!isFinite(v) || v <= 0) return '—';
+  if (v >= 1000) return '$' + v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  if (v >= 1) return '$' + v.toFixed(v >= 100 ? 2 : 3);
+  if (v >= 0.001) return '$' + v.toPrecision(4).replace(/0+$/, '');
+  const s = v.toExponential(3), e = -parseInt(s.split('e')[1], 10), d = s.split('e')[0].replace('.', '').replace(/0+$/, '');
+  return '$0.0' + String(e - 1).split('').map(x => SUB[x]).join('') + d;
+}
+function cmp(v) { v = +v; if (!isFinite(v)) return '—'; const a = Math.abs(v); return '$' + (a >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : v.toFixed(0)) }
+function num(v, d = 4) { v = +v; if (!isFinite(v)) return '—'; const a = Math.abs(v); if (a >= 1e9) return (v / 1e9).toFixed(2) + 'B'; if (a >= 1e6) return (v / 1e6).toFixed(2) + 'M'; if (a >= 1e4) return (v / 1e3).toFixed(1) + 'K'; if (a >= 1) return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); return v ? v.toPrecision(d) : '0' }
+const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 0 ? '+' : '') + (+v).toFixed(Math.abs(v) >= 100 ? 0 : 2) + '%';
+const cls = v => v >= 0 ? 'up' : 'dn';
+function ago(t) { const s = (Date.now() - new Date(t)) / 1000; if (!isFinite(s)) return '—'; if (s < 60) return Math.max(1, s | 0) + 's'; if (s < 3600) return (s / 60 | 0) + 'm'; if (s < 86400) return (s / 3600 | 0) + 'h'; if (s < 86400 * 60) return (s / 86400 | 0) + 'd'; return (s / 86400 / 30 | 0) + 'mo' }
+const shortA = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
+const ic = (sym, img) => `<span class="tki">${esc(String(sym || '?').slice(0, 3).toUpperCase())}${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+function toast(t, m, k) { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.innerHTML = `<b>${esc(t)}</b><span>${m || ''}</span>`; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6500) }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- GeckoTerminal (rate-limited, cached) ---------- */
+const gtCache = new Map(); let gtLast = 0, gtChain = Promise.resolve();
+function gt(path, ttl = 10000) {
+  const hit = gtCache.get(path); if (hit && Date.now() - hit.t < ttl) return Promise.resolve(hit.v);
+  const run = async () => {
+    const wait = gtLast + 450 - Date.now(); if (wait > 0) await sleep(wait); gtLast = Date.now();
+    for (let i = 0; i < 3; i++) {
+      const r = await fetch(GT + path, { headers: { accept: 'application/json;version=20230302' } });
+      if (r.status === 429) { await sleep(1500 * (i + 1)); continue }
+      if (!r.ok) throw new Error('GeckoTerminal ' + r.status);
+      const v = await r.json(); gtCache.set(path, { t: Date.now(), v }); return v;
+    }
+    throw new Error('GeckoTerminal is busy, try again in a moment');
+  };
+  const p = gtChain.then(run, run); gtChain = p.catch(() => {}); return p;
+}
+const INC = 'include=base_token,quote_token';
+function pools(r) {
+  const inc = {}; (r.included || []).forEach(x => inc[x.id] = x.attributes || {});
+  const out = [];
+  (r.data || []).forEach(p => {
+    const a = p.attributes || {}, rel = p.relationships || {};
+    const bId = rel.base_token && rel.base_token.data && rel.base_token.data.id, qId = rel.quote_token && rel.quote_token.data && rel.quote_token.data.id;
+    const b = inc[bId] || {}, q = inc[qId] || {};
+    const bAddr = (b.address || String(bId || '').replace(/^base_/, '')).toLowerCase(), qAddr = (q.address || String(qId || '').replace(/^base_/, '')).toLowerCase();
+    let flip = QUOTES.has(bAddr) && !QUOTES.has(qAddr);
+    const t = flip ? q : b, addr = flip ? qAddr : bAddr;
+    if (!ADDR.test(addr) || QUOTES.has(addr)) return;
+    const ch = a.price_change_percentage || {}, tx = (a.transactions || {}).h24 || {};
+    out.push({
+      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: t.image_url && !/missing/.test(t.image_url) ? t.image_url : '', dec: t.decimals,
+      p: +(flip ? a.quote_token_price_usd : a.base_token_price_usd) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, fdv: +a.fdv_usd || 0, liq: +a.reserve_in_usd || 0,
+      vol: +((a.volume_usd || {}).h24) || 0, c5: flip ? null : +ch.m5, c1: flip ? null : +ch.h1, c24: flip ? null : +ch.h24, buys: tx.buys || 0, sells: tx.sells || 0,
+      created: a.pool_created_at, dex: ((rel.dex || {}).data || {}).id || '', pair: a.name || ''
+    });
+  });
+  return out;
+}
+const uniq = L => { const m = new Map(); L.forEach(x => { const o = m.get(x.addr); if (!o || x.liq > o.liq) m.set(x.addr, x) }); return [...m.values()] };
+
+/* ---------- RPC + wallet ---------- */
+async function rpc(method, params) { const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }); const j = await r.json(); if (j.error) throw new Error(j.error.message); return j.result }
+const pad32 = h => String(h).replace(/^0x/, '').toLowerCase().padStart(64, '0');
+async function erc20Bal(token, who) { const r = await rpc('eth_call', [{ to: token, data: '0x70a08231' + pad32(who) }, 'latest']); return BigInt(r && r !== '0x' ? r : 0) }
+async function ethBal(who) { return BigInt(await rpc('eth_getBalance', [who, 'latest'])) }
+async function decimalsOf(token) { try { const r = await rpc('eth_call', [{ to: token, data: '0x313ce567' }, 'latest']); return parseInt(r, 16) } catch { return 18 } }
+function toUnits(s, d) { s = String(s).trim(); if (!/^\d*\.?\d*$/.test(s) || !s || s === '.') return 0n; const [i, f = ''] = s.split('.'); return BigInt(i || '0') * 10n ** BigInt(d) + BigInt((f + '0'.repeat(d)).slice(0, d) || '0') }
+function fromUnits(v, d) { v = BigInt(v); const neg = v < 0n; if (neg) v = -v; const b = 10n ** BigInt(d), i = v / b, f = (v % b).toString().padStart(d, '0').slice(0, 8).replace(/0+$/, ''); return (neg ? '-' : '') + i + (f ? '.' + f : '') }
+
+let wallet = null, wProv = null, AK = null, akLoading = null;
+const WP = []; addEventListener('eip6963:announceProvider', e => { const d = e.detail; if (d && d.info && !WP.some(x => x.info.uuid === d.info.uuid)) WP.push(d) }); try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {}
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const walletList = () => { const L = [...WP]; if (!L.length && window.ethereum) L.push({ info: { uuid: 'inj', name: window.ethereum.isCoinbaseWallet ? 'Coinbase Wallet' : window.ethereum.isRabby ? 'Rabby' : window.ethereum.isMetaMask ? 'MetaMask' : 'Browser wallet', icon: '' }, provider: window.ethereum }); return L };
+function provider() { if (AK && AK.getWalletProvider) { try { const p = AK.getWalletProvider(); if (p) return p } catch {} } return wProv || window.ethereum || null }
+function wUI() {
+  ['wb', 'wb2'].forEach(id => { const b = $(id); if (!b) return; b.classList.toggle('on', !!wallet); b.innerHTML = wallet ? '<i></i>' + shortA(wallet) : 'Connect wallet' });
+  balRefresh(); if (VIEW === 'portfolio') pfLoad();
+}
+async function useProvider(pv, name) {
+  try {
+    const a = await pv.request({ method: 'eth_requestAccounts' }); if (!a || !a.length) throw 0;
+    wProv = pv; wallet = a[0]; $('wm').hidden = true; toast('Wallet connected', esc((name ? name + ' · ' : '') + shortA(wallet)), 'g');
+    if (pv.on && !pv._cv) { pv._cv = 1; pv.on('accountsChanged', x => { if (pv === wProv) { wallet = x && x[0] || null; wUI() } }) }
+    ls.set('lastW', name || ''); wUI();
+  } catch { toast('Connection cancelled', 'You can try again any time.') }
+}
+function deepLinks() { const url = location.href.split('#')[0], host = url.replace(/^https?:\/\//, ''), e = encodeURIComponent(url); return [['Coinbase Wallet', 'https://go.cb-w.com/dapp?cb_url=' + e], ['MetaMask', 'https://metamask.app.link/dapp/' + host], ['Rabby', 'https://rabby.io/'], ['Trust Wallet', 'https://link.trustwallet.com/open_url?coin_id=8453&url=' + e], ['OKX Wallet', 'https://www.okx.com/download?deeplink=' + encodeURIComponent('okx://wallet/dapp/url?dappUrl=' + e)]] }
+function openWM() {
+  closeMenu(); const L = walletList(), b = $('wmB');
+  if (L.length) b.innerHTML = '<p>Choose a wallet</p>' + L.map((w, i) => `<button class="wo" data-wi="${i}">${w.info.icon ? `<img src="${esc(w.info.icon)}" alt="">` : '<i></i>'}<span>${esc(w.info.name)}</span><small>Detected</small></button>`).join('');
+  else b.innerHTML = `<p>${isMobile ? 'Open Corvel inside your wallet app to connect.' : 'No wallet found in this browser. Install one, then reload.'}</p>` + (isMobile ? deepLinks() : [['Coinbase Wallet', 'https://www.coinbase.com/wallet/downloads'], ['MetaMask', 'https://metamask.io/download/'], ['Rabby', 'https://rabby.io/']]).map(([n, u]) => `<a class="wo" href="${esc(u)}" target="_blank" rel="noopener"><i></i><span>${esc(n)}</span><small>Open</small></a>`).join('');
+  $('wm').hidden = false;
+}
+async function wcLoad() {
+  const V = CFG.appkitVersion || '1.7.3';
+  const M = await import('https://cdn.jsdelivr.net/npm/@reown/appkit-cdn@' + V + '/dist/appkit.js');
+  const N = M.networks || M; const nets = [N.base, N.mainnet].filter(Boolean);
+  return M.createAppKit({ adapters: [new M.WagmiAdapter({ projectId: CFG.walletConnectProjectId, networks: nets })], networks: nets, projectId: CFG.walletConnectProjectId,
+    metadata: { name: 'Corvel', description: 'Meme coin terminal on Base', url: location.origin, icons: [location.origin + '/icon.png'] },
+    features: { analytics: false, email: false, socials: false, swaps: false, onramp: false }, themeMode: 'dark', themeVariables: { '--w3m-accent': '#0052FF', '--w3m-border-radius-master': '2px' } });
+}
+function wcInit() { if (AK) return Promise.resolve(AK); if (akLoading) return akLoading; akLoading = wcLoad().then(k => { AK = k; AK.subscribeAccount(st => { const a = st && st.isConnected && st.address ? st.address : null; if (a === wallet) return; wallet = a; wUI() }); return AK }).catch(e => { akLoading = null; throw e }); return akLoading }
+async function connect() {
+  if (wallet) { if (confirm('Disconnect ' + shortA(wallet) + '?')) { wallet = null; wProv = null; try { AK && AK.disconnect && AK.disconnect() } catch {} wUI() } return }
+  closeMenu();
+  if (CFG.walletConnectProjectId && !walletList().length) { try { (await wcInit()).open(); return } catch (e) { console.warn('[Corvel] WalletConnect', e) } }
+  try { dispatchEvent(new Event('eip6963:requestProvider')) } catch {} await sleep(120);
+  const L = walletList(); if (L.length === 1) return useProvider(L[0].provider, L[0].info.name); openWM();
+}
+$('wb').onclick = connect; $('wb2').onclick = connect; $('wmX').onclick = () => $('wm').hidden = true;
+$('wm').onclick = e => { if (e.target === $('wm')) $('wm').hidden = true };
+$('wmB').onclick = e => { const b = e.target.closest('[data-wi]'); if (b) { const w = walletList()[+b.dataset.wi]; useProvider(w.provider, w.info.name) } };
+async function toBase(pv) {
+  const id = await pv.request({ method: 'eth_chainId' }).catch(() => null); if (id && parseInt(id, 16) === 8453) return;
+  try { await pv.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0x2105' }] }) }
+  catch (e) { if (e && (e.code === 4902 || /unrecognized|not added/i.test(e.message || ''))) await pv.request({ method: 'wallet_addEthereumChain', params: [{ chainId: '0x2105', chainName: 'Base', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://mainnet.base.org'], blockExplorerUrls: ['https://basescan.org'] }] }); else throw e }
+}
+async function waitTx(h) { for (let i = 0; i < 90; i++) { await sleep(1500); const r = await rpc('eth_getTransactionReceipt', [h]).catch(() => null); if (r) return r } throw new Error('Still pending. Check it on Basescan.') }
+
+/* ---------- menu + routing ---------- */
+const ROWS = [['trade', 'Trade', 'Base memes, charts, one-tap buys', '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'], ['stocks', 'Stocks', 'Verified tokenized stocks', '<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>'], ['portfolio', 'Portfolio', 'Your Base wallet', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'], ['home', 'Home', 'Back to the start', '<path d="M3 11l9-7 9 7v9H3z"/>']];
+$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="#${k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span><svg viewBox="0 0 16 16" style="width:14px;height:14px;color:var(--mu)"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>`).join('');
+function closeMenu() { $('mm').hidden = true; $('hb').setAttribute('aria-expanded', 'false') }
+$('hb').onclick = () => { const o = $('mm').hidden; $('mm').hidden = !o; $('hb').setAttribute('aria-expanded', o) };
+$('mm').onclick = e => { if (e.target.closest('a') || e.target === $('mm')) closeMenu() };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); $('wm').hidden = true; $('term').classList.remove('sheet') } });
+if (/^https?:\/\/(x|twitter)\.com\/.+/.test(CFG.x)) $('fnav').insertAdjacentHTML('beforeend', `<a href="${esc(CFG.x)}" target="_blank" rel="noopener">X</a>`);
+if (/^https?:\/\/t\.me\/.+/.test(CFG.telegram)) $('fnav').insertAdjacentHTML('beforeend', `<a href="${esc(CFG.telegram)}" target="_blank" rel="noopener">Telegram</a>`);
+
+let VIEW = 'home';
+const VIEWS = { home: 'home', trade: 'tradeV', stocks: 'stocksV', portfolio: 'portfolioV', terms: 'termsV', privacy: 'privacyV' };
+function route() {
+  const h = location.hash.replace(/^#\/?/, ''), [v, arg] = h.split('/'); VIEW = VIEWS[v] ? v : 'home';
+  for (const k in VIEWS) $(VIEWS[k]).hidden = k !== VIEW;
+  document.querySelectorAll('.xn a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === VIEW));
+  closeMenu(); $('term').classList.remove('sheet');
+  if (VIEW !== 'trade' || !arg) scrollTo(0, 0);
+  if (VIEW === 'home') homeLoad();
+  if (VIEW === 'trade') { termInit(); if (arg && ADDR.test(arg)) { if (!S.tok || S.tok.addr !== arg.toLowerCase()) openToken(arg); if ($('term').dataset.p === 'list') setP('chart') } }
+  if (VIEW === 'stocks') stR();
+  if (VIEW === 'portfolio') pfLoad();
+  document.title = VIEW === 'trade' && S.tok ? `${S.tok.sym} ${px(S.pool && S.pool.p)} · Corvel` : 'Corvel | Trade what\'s moving on Base';
+}
+addEventListener('hashchange', route);
+const rio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target) } }), { threshold: .08 });
+document.querySelectorAll('.rv').forEach(el => rio.observe(el));
+
+/* ---------- candles ---------- */
+const TF = { '1m': ['minute', 1], '5m': ['minute', 5], '15m': ['minute', 15], '1h': ['hour', 1], '4h': ['hour', 4], '1d': ['day', 1] };
+async function ohlcv(pool, addr, tf) { const [u, a] = TF[tf]; const r = await gt(`/networks/base/pools/${pool}/ohlcv/${u}?aggregate=${a}&limit=200&currency=usd&token=${addr}`, 20000); return ((((r.data || {}).attributes) || {}).ohlcv_list || []).map(x => ({ t: x[0] * 1000, o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] })).reverse() }
+function drawCandles(cv, bars, opt = {}) {
+  const r = cv.getBoundingClientRect(), W = r.width, H = r.height; if (!W || !H) return; const dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!bars.length) { g.fillStyle = '#8A909B'; g.font = '13px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.fillText(opt.empty || 'No candles yet', W / 2, H / 2); return }
+  g.font = '11px "Space Mono",monospace';
+  const sp = W < 520 ? 6 : 8, lab = v => px(v).replace('$', '');
+  let RA = 0; const tmp = bars.slice(-Math.floor(W / sp)); tmp.forEach(b => RA = Math.max(RA, g.measureText(lab(b.h)).width)); RA = Math.ceil(RA) + 18;
+  const PW = W - RA, vis = Math.min(bars.length, Math.floor(PW / sp)), bs = bars.slice(-vis), top = 14, volH = opt.vol === false ? 0 : Math.min(60, H * .16), bot = H - 22 - volH;
+  let hi = -Infinity, lo = Infinity, vm = 0; bs.forEach(b => { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); vm = Math.max(vm, b.v) }); const pd = (hi - lo) * .08 || hi * .01; hi += pd; lo -= pd;
+  const y = v => top + (hi - v) / (hi - lo) * (bot - top), x0 = PW - vis * sp;
+  g.strokeStyle = '#1E2229'; g.fillStyle = '#8A909B'; g.textAlign = 'left';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = Math.round(y(v)) + .5; g.beginPath(); g.moveTo(0, yy); g.lineTo(PW, yy); g.stroke(); g.fillText(lab(v), PW + 8, yy + 4) }
+  bs.forEach((b, i) => {
+    const x = x0 + i * sp + sp / 2, up = b.c >= b.o, c = up ? '#22C99A' : '#F6465D'; g.strokeStyle = c; g.fillStyle = c;
+    g.beginPath(); g.moveTo(Math.round(x) + .5, y(b.h)); g.lineTo(Math.round(x) + .5, y(b.l)); g.stroke();
+    const yo = y(b.o), yc = y(b.c); g.fillRect(Math.round(x - sp * .35), Math.min(yo, yc), Math.max(1, Math.round(sp * .7)), Math.max(1, Math.abs(yc - yo)));
+    if (volH && vm) { g.globalAlpha = .35; const vh = b.v / vm * (volH - 4); g.fillRect(Math.round(x - sp * .35), H - 20 - vh, Math.max(1, Math.round(sp * .7)), vh); g.globalAlpha = 1 }
+  });
+  const last = bs[bs.length - 1], ly = Math.round(y(last.c)) + .5, lc = last.c >= last.o ? '#22C99A' : '#F6465D';
+  g.setLineDash([2, 3]); g.strokeStyle = lc; g.beginPath(); g.moveTo(0, ly); g.lineTo(PW, ly); g.stroke(); g.setLineDash([]);
+  g.fillStyle = lc; g.fillRect(PW, ly - 9, RA, 18); g.fillStyle = last.c >= last.o ? '#03140E' : '#fff'; g.fillText(lab(last.c), PW + 8, ly + 4);
+  g.fillStyle = '#8A909B'; g.textAlign = 'center'; const step = Math.max(1, Math.floor(vis / (W < 520 ? 3 : 6)));
+  for (let i = step; i < vis; i += step) { const d = new Date(bs[i].t), lb = opt.day ? (d.getMonth() + 1) + '/' + d.getDate() : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); g.fillText(lb, x0 + i * sp + sp / 2, H - 5) }
+  cv._geo = { x0, sp, bs, PW };
+}
+
+/* ---------- HOME ---------- */
+let homeT = 0, homeBars = [];
+async function homeLoad() {
+  if (Date.now() - homeT < 30000) return; homeT = Date.now();
+  try {
+    const L = uniq(pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
+    if (!L.length) return;
+    $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="#trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
+    const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
+    $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
+    const h = L[0]; $('hcard').href = '#trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
+    homeBars = await ohlcv(h.pool, h.addr, '15m'); drawCandles($('hc'), homeBars, { vol: false });
+    gt('/networks/base/new_pools?' + INC + '&page=1', 30000).then(r => { $('sNew').textContent = pools(r).filter(x => Date.now() - new Date(x.created) < 3600e3).length + (pools(r).length >= 20 ? '+' : '') }).catch(() => {});
+    rpc('eth_gasPrice', []).then(g => $('sGas').textContent = (parseInt(g, 16) / 1e9).toFixed(3) + ' gwei').catch(() => {});
+  } catch (e) { console.warn('[Corvel] home', e); homeT = 0; $('hSym').textContent = 'Market data is loading slowly' }
+}
+addEventListener('resize', () => { if (VIEW === 'home') drawCandles($('hc'), homeBars, { vol: false }); if (VIEW === 'trade') drawT() });
+setInterval(() => { if (VIEW === 'home' && !document.hidden) { homeT = 0; homeLoad() } }, 60000);
+
+/* ---------- TRADE ---------- */
+const S = { list: 'trending', rows: [], tok: null, pool: null, tf: '15m', bars: [], trades: [], side: 'buy', slip: ls.get('slip', CFG.slippageBps), bal: { eth: 0n, tok: 0n }, q: null, qSeq: 0, sec: null, busy: false };
+let termReady = false;
+function termInit() {
+  if (termReady) { listLoad(); return } termReady = true;
+  $('ltabs').onclick = e => { const b = e.target.closest('[data-l]'); if (!b) return; S.list = b.dataset.l; [...$('ltabs').children].forEach(x => x.setAttribute('aria-pressed', x === b)); $('q').value = ''; listLoad(true) };
+  let qT; $('q').oninput = () => { clearTimeout(qT); qT = setTimeout(search, 350) };
+  $('q').onkeydown = e => { if (e.key === 'Enter') { clearTimeout(qT); search() } };
+  $('lst').onclick = e => { const r = e.target.closest('[data-a]'); if (r) { location.hash = '#trade/' + r.dataset.a; setP('chart') } };
+  $('mt').onclick = e => { const b = e.target.closest('[data-p]'); if (b) setP(b.dataset.p) };
+  $('tfs').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b || !S.pool) return; S.tf = b.dataset.tf; [...$('tfs').querySelectorAll('[data-tf]')].forEach(x => x.setAttribute('aria-pressed', x === b)); loadBars() };
+  document.querySelector('#pfm .side').onclick = e => { const b = e.target.closest('[data-s]'); if (b) setSide(b.dataset.s) };
+  document.querySelector('.mbar').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; if (!S.tok) { setP('list'); return } setSide(b.dataset.s); $('fxT').textContent = (S.side === 'buy' ? 'Buy ' : 'Sell ') + S.tok.sym; $('term').classList.add('sheet') };
+  $('fxX').onclick = $('shade').onclick = () => $('term').classList.remove('sheet');
+  $('qk').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; if (S.side === 'buy') $('amt').value = b.dataset.v; else { const v = S.bal.tok * BigInt(b.dataset.v) / 100n; $('amt').value = fromUnits(v, S.tok.dec) } requote() };
+  document.querySelector('.slp').onclick = e => { const b = e.target.closest('[data-sl]'); if (!b) return; S.slip = +b.dataset.sl; ls.set('slip', S.slip); slipUI(); requote() };
+  $('amt').oninput = requote; $('go').onclick = execute;
+  $('trs').onclick = e => { const a = e.target.closest('[data-cp]'); if (a) { navigator.clipboard && navigator.clipboard.writeText(a.dataset.cp); toast('Copied', esc(shortA(a.dataset.cp))) } };
+  $('th').onclick = e => { const a = e.target.closest('[data-cp]'); if (a) { navigator.clipboard && navigator.clipboard.writeText(a.dataset.cp); toast('Contract copied', esc(a.dataset.cp)) } };
+  const cv = $('tcv'); cv.onpointermove = e => { const G = cv._geo; if (!G) return; const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left - G.x0) / G.sp), b = G.bs[i]; if (b) legend(b) }; cv.onpointerleave = () => legend();
+  slipUI(); setSide('buy'); listLoad(true);
+  setInterval(() => { if (VIEW === 'trade' && !document.hidden) listLoad() }, 45000);
+  setInterval(() => { if (VIEW === 'trade' && !document.hidden && S.pool) poolRefresh() }, 20000);
+  setInterval(() => { if (VIEW === 'trade' && !document.hidden && S.pool) loadTrades() }, 15000);
+  setInterval(() => { if (VIEW === 'trade' && !document.hidden && S.pool) loadBars(true) }, 30000);
+  if (matchMedia('(max-width:760px)').matches) setP(S.tok ? 'chart' : 'list');
+}
+function setP(p) { $('term').dataset.p = p; [...$('mt').children].forEach(x => x.setAttribute('aria-pressed', x.dataset.p === p)); if (p === 'chart') requestAnimationFrame(drawT) }
+function slipUI() { document.querySelectorAll('.slp [data-sl]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sl === S.slip)) }
+let listT = 0;
+async function listLoad(force) {
+  if ($('q').value.trim()) return; if (!force && Date.now() - listT < 40000) return; listT = Date.now();
+  try {
+    let L;
+    if (S.list === 'trending') L = pools(await gt('/networks/base/trending_pools?' + INC + '&page=1', 30000));
+    else if (S.list === 'new') L = pools(await gt('/networks/base/new_pools?' + INC + '&page=1', 20000));
+    else L = pools(await gt('/networks/base/pools?' + INC + '&page=1&sort=h24_volume_usd_desc', 60000)).filter(x => x.liq > 20000).sort((a, b) => (b.c24 || 0) - (a.c24 || 0));
+    S.rows = uniq(L); pinOwn(); listR();
+  } catch (e) { listT = 0; $('lst').innerHTML = `<div class="emp">${esc(e.message || 'Could not load pairs.')}</div>` }
+}
+function pinOwn() { if (!ADDR.test(CFG.tokenAddress || '') || S.list !== 'trending') return; const a = CFG.tokenAddress.toLowerCase(); if (!S.rows.some(x => x.addr === a)) S.rows.unshift({ addr: a, sym: (CFG.tokenSymbol || 'TOKEN').replace(/^\$/, ''), name: 'Official token', img: '', p: 0, mc: 0, liq: 0, c24: null, created: null, pinned: 1 }); else { const i = S.rows.findIndex(x => x.addr === a); S.rows.unshift(Object.assign(S.rows.splice(i, 1)[0], { pinned: 1 })) } }
+function listR() {
+  if (!S.rows.length) { $('lst').innerHTML = '<div class="emp">Nothing here right now.</div>'; return }
+  $('lst').innerHTML = S.rows.map(x => {
+    const age = x.created ? ago(x.created) : '', fresh = x.created && Date.now() - new Date(x.created) < 864e5;
+    return `<div class="lr" data-a="${x.addr}" ${S.tok && S.tok.addr === x.addr ? 'aria-current="true"' : ''}>${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}${x.pinned ? '<span class="pill ok">Official</span>' : fresh ? '<span class="pill new">New</span>' : ''}</b><small>${x.mc ? 'MC ' + cmp(x.mc) + ' · ' : ''}${x.liq ? 'Liq ' + cmp(x.liq) : ''}${age ? ' · ' + age : ''}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24 || 0)}">${x.c24 == null ? '' : pct(x.c24)}</span></span></div>`;
+  }).join('');
+}
+async function search() {
+  const q = $('q').value.trim(); if (!q) { listLoad(true); return }
+  if (ADDR.test(q)) { location.hash = '#trade/' + q; setP('chart'); return }
+  $('lst').innerHTML = '<div class="emp">Searching…</div>';
+  try { S.rows = uniq(pools(await gt('/search/pools?query=' + encodeURIComponent(q) + '&network=base&' + INC, 30000))); listR() }
+  catch (e) { $('lst').innerHTML = `<div class="emp">${esc(e.message)}</div>` }
+}
+async function openToken(addr) {
+  addr = addr.toLowerCase(); $('th').innerHTML = '<div class="emp" style="width:100%">Loading token…</div>';
+  try {
+    const L = pools(await gt(`/networks/base/tokens/${addr}/pools?${INC}&page=1`, 30000)).filter(x => x.addr === addr).sort((a, b) => b.liq - a.liq);
+    if (!L.length) throw new Error('No Base pool found for this token yet.');
+    const p = L[0]; S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
+    S.bars = []; S.trades = []; S.sec = null; S.q = null; $('amt').value = ''; $('qt').hidden = true;
+    headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh();
+    document.title = `${S.tok.sym} ${px(p.p)} · Corvel`;
+    const held = ls.get('held', []); if (!held.includes(addr)) { held.unshift(addr); ls.set('held', held.slice(0, 40)) }
+  } catch (e) { S.tok = null; S.pool = null; $('th').innerHTML = `<div class="emp" style="width:100%">${esc(e.message || 'Could not open this token.')}</div>`; setSide(S.side) }
+}
+async function poolRefresh() { try { const L = pools(await gt(`/networks/base/pools/${S.pool.pool}?${INC}`, 15000)); const p = L.find(x => x.addr === S.tok.addr); if (p) { S.pool = Object.assign(S.pool, p); headR() } } catch {} }
+function headR() {
+  const p = S.pool, t = S.tok, ch = p.c24;
+  $('th').innerHTML = `<div class="tid">${ic(t.sym, t.img)}<div style="min-width:0"><b>${esc(t.sym)}</b><small>${esc(t.name)}</small><div class="ca">${shortA(t.addr)} <button data-cp="${t.addr}">Copy</button><a href="https://basescan.org/token/${t.addr}" target="_blank" rel="noopener">Basescan</a><a href="https://dexscreener.com/base/${p.pool}" target="_blank" rel="noopener">Dexscreener</a></div></div></div>
+   <div class="kv big"><span>Price</span><b>${px(p.p)}</b></div><div class="kv"><span>24h</span><b class="${cls(ch || 0)}">${pct(ch)}</b></div><div class="kv"><span>Market cap</span><b>${cmp(p.mc)}</b></div><div class="kv"><span>Liquidity</span><b>${cmp(p.liq)}</b></div><div class="kv"><span>24h volume</span><b>${cmp(p.vol)}</b></div><div class="kv"><span>Buys / sells</span><b><span class="up">${num(p.buys)}</span> / <span class="dn">${num(p.sells)}</span></b></div><div class="kv"><span>Pair age</span><b>${p.created ? ago(p.created) : '—'}</b></div>`;
+}
+async function loadBars(soft) { const p = S.pool, tf = S.tf; if (!soft) { S.bars = []; drawT() } try { const b = await ohlcv(p.pool, S.tok.addr, tf); if (p !== S.pool || tf !== S.tf) return; S.bars = b; drawT(); legend() } catch (e) { if (!soft) drawCandles($('tcv'), [], { empty: e.message }) } }
+function drawT() { if (VIEW === 'trade' && S.tok) drawCandles($('tcv'), S.bars, { day: S.tf === '1d' || S.tf === '4h', empty: 'Loading candles…' }) }
+function legend(b) { b = b || S.bars[S.bars.length - 1]; $('leg').textContent = b ? `O ${px(b.o)}  H ${px(b.h)}  L ${px(b.l)}  C ${px(b.c)}  V ${cmp(b.v)}` : '' }
+async function loadTrades() {
+  const p = S.pool; try {
+    const r = await gt(`/networks/base/pools/${p.pool}/trades`, 10000); if (p !== S.pool) return;
+    S.trades = (r.data || []).slice(0, 60).map(x => { const a = x.attributes || {}; const isBuy = (a.to_token_address || '').toLowerCase() === S.tok.addr; return { buy: isBuy, usd: +a.volume_in_usd, amt: isBuy ? +a.to_token_amount : +a.from_token_amount, who: a.tx_from_address, hash: a.tx_hash, t: a.block_timestamp } });
+    $('trN').textContent = S.trades.length ? 'latest ' + S.trades.length : '';
+    $('trs').innerHTML = S.trades.length ? `<table><thead><tr><th>Time</th><th>Side</th><th>Value</th><th>${esc(S.tok.sym)}</th><th>Wallet</th></tr></thead><tbody>${S.trades.map(x => `<tr><td class="mu">${ago(x.t)}</td><td class="${x.buy ? 'up' : 'dn'}">${x.buy ? 'Buy' : 'Sell'}</td><td>${cmp(x.usd)}</td><td>${num(x.amt)}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener">${esc(shortA(x.who))}</a></td></tr>`).join('')}</tbody></table>` : '<div class="emp">No trades yet.</div>';
+  } catch {}
+}
+async function loadSafety() {
+  const t = S.tok; $('sfS').innerHTML = ''; $('sf').innerHTML = '<div class="emp">Checking contract…</div>';
+  try {
+    const r = await fetch('/api/security?address=' + t.addr); const j = await r.json(); if (t !== S.tok) return; if (!r.ok) throw new Error(j.error || 'Unavailable');
+    S.sec = j; const row = (lab, ok, val, warn) => `<div class="sfr"><span>${lab}</span><b class="pill ${ok ? 'ok' : warn ? 'wn' : 'bad'}">${val}</b></div>`;
+    const tax = v => v == null ? '?' : (v * 100).toFixed(1) + '%';
+    const bad = [j.honeypot, j.cannotSell, (j.sellTax || 0) > .1, (j.buyTax || 0) > .1, j.hiddenOwner, j.takeBackOwner].filter(Boolean).length;
+    const warn = [!j.openSource, j.mintable, !j.ownerRenounced, j.lpLocked < .5, j.top10 > .5, j.proxy].filter(Boolean).length;
+    $('sfS').innerHTML = bad ? `<span class="pill bad">${bad} red flag${bad > 1 ? 's' : ''}</span>` : warn ? `<span class="pill wn">${warn} to check</span>` : '<span class="pill ok">No flags</span>';
+    $('sf').innerHTML = row('Honeypot', !j.honeypot && !j.cannotSell, j.honeypot || j.cannotSell ? 'Yes' : 'No') + row('Buy tax', (j.buyTax || 0) <= .05, tax(j.buyTax), (j.buyTax || 0) <= .1) + row('Sell tax', (j.sellTax || 0) <= .05, tax(j.sellTax), (j.sellTax || 0) <= .1)
+      + row('Contract verified', j.openSource, j.openSource ? 'Yes' : 'No', true) + row('Owner renounced', j.ownerRenounced, j.ownerRenounced ? 'Yes' : 'No', true) + row('Can mint more', !j.mintable, j.mintable ? 'Yes' : 'No', true)
+      + row('Liquidity locked', j.lpLocked >= .9, (j.lpLocked * 100).toFixed(0) + '%', j.lpLocked >= .5) + row('Top 10 holders', j.top10 <= .3, (j.top10 * 100).toFixed(1) + '%', j.top10 <= .5) + `<div class="sfr"><span>Holders</span><b class="n">${num(j.holders)}</b></div>`;
+  } catch (e) { if (t === S.tok) $('sf').innerHTML = `<div class="emp">${esc(e.message || 'Safety data unavailable.')}</div>` }
+}
+function setSide(s) {
+  S.side = s; document.querySelectorAll('#pfm .side [data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  const sym = S.tok ? S.tok.sym : 'token';
+  $('amtU').textContent = s === 'buy' ? 'ETH' : sym; $('balL').textContent = (s === 'buy' ? 'ETH' : sym) + ' balance';
+  $('qk').innerHTML = s === 'buy' ? CFG.quickBuy.slice(0, 4).map(v => `<button data-v="${v}">${v}</button>`).join('') : [25, 50, 75, 100].map(v => `<button data-v="${v}">${v}%</button>`).join('');
+  $('go').className = 'go' + (s === 'sell' ? ' s' : ''); $('amt').value = ''; S.q = null; $('qt').hidden = true; balUI(); goUI();
+}
+async function balRefresh() {
+  if (!wallet) { S.bal = { eth: 0n, tok: 0n }; balUI(); goUI(); return }
+  try { S.bal.eth = await ethBal(wallet); S.bal.tok = S.tok ? await erc20Bal(S.tok.addr, wallet) : 0n } catch {} balUI(); goUI();
+}
+function balUI() { $('bal').textContent = !wallet ? '—' : S.side === 'buy' ? num(fromUnits(S.bal.eth, 18), 4) + ' ETH' : S.tok ? num(fromUnits(S.bal.tok, S.tok.dec)) + ' ' + S.tok.sym : '—' }
+function amtRaw() { return toUnits($('amt').value, S.side === 'buy' ? 18 : (S.tok ? S.tok.dec : 18)) }
+function goUI(msg) {
+  const b = $('go'), raw = amtRaw();
+  if (msg) { b.textContent = msg; b.disabled = true; return }
+  if (!S.tok) { b.textContent = 'Pick a token'; b.disabled = true; return }
+  if (!wallet) { b.textContent = 'Connect wallet'; b.disabled = false; return }
+  if (!raw) { b.textContent = 'Enter an amount'; b.disabled = true; return }
+  const have = S.side === 'buy' ? S.bal.eth : S.bal.tok; if (raw > have) { b.textContent = 'Not enough ' + (S.side === 'buy' ? 'ETH' : S.tok.sym); b.disabled = true; return }
+  if (S.q && S.q.err) { b.textContent = S.q.err; b.disabled = true; return }
+  if (!S.q) { b.textContent = 'Getting price…'; b.disabled = true; return }
+  b.textContent = (S.side === 'buy' ? 'Buy ' : 'Sell ') + S.tok.sym; b.disabled = S.busy;
+}
+let qT;
+function requote() { clearTimeout(qT); S.q = null; goUI(); const raw = amtRaw(); if (!S.tok || !raw) { $('qt').hidden = true; goUI(); return } qT = setTimeout(() => getQuote('price'), 400) }
+async function swapApi(mode) {
+  const raw = amtRaw(), buy = S.side === 'buy';
+  const p = new URLSearchParams({ mode, sellToken: buy ? NATIVE : S.tok.addr, buyToken: buy ? S.tok.addr : NATIVE, sellAmount: raw.toString(), slippageBps: String(S.slip) });
+  if (wallet) p.set('taker', wallet);
+  const r = await fetch('/api/swap?' + p); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || (j.validationErrors && j.validationErrors[0] && j.validationErrors[0].description) || j.message || 'No route found');
+  if (j.liquidityAvailable === false) throw new Error('Not enough liquidity for this size');
+  return j;
+}
+async function getQuote(mode) {
+  const seq = ++S.qSeq;
+  try {
+    const q = await swapApi(mode); if (seq !== S.qSeq) return q; S.q = q;
+    const buy = S.side === 'buy', outD = buy ? S.tok.dec : 18, outS = buy ? S.tok.sym : 'ETH';
+    const src = [...new Set(((q.route || {}).fills || []).map(f => f.source))].slice(0, 3).join(', ');
+    const outUsd = buy ? +fromUnits(q.buyAmount, outD) * (S.pool.p || 0) : 0;
+    $('qt').innerHTML = `<div><span>You get</span><b>${num(fromUnits(q.buyAmount, outD))} ${esc(outS)}${outUsd ? ' · ' + cmp(outUsd) : ''}</b></div><div><span>Minimum after slippage</span><b>${num(fromUnits(q.minBuyAmount || q.buyAmount, outD))}</b></div>${src ? `<div><span>Route</span><b>${esc(src)}</b></div>` : ''}${q.fees && q.fees.integratorFee ? `<div><span>Corvel fee</span><b>${num(fromUnits(q.fees.integratorFee.amount, outD))} ${esc(outS)}</b></div>` : ''}<div><span>Slippage</span><b>${S.slip / 100}%</b></div>`;
+    $('qt').hidden = false; goUI(); return q;
+  } catch (e) { if (seq === S.qSeq) { S.q = { err: e.message.slice(0, 60) }; $('qt').hidden = true; goUI() } throw e }
+}
+async function execute() {
+  if (!wallet) return connect(); if (!S.tok || S.busy) return;
+  const pv = provider(); if (!pv) { toast('No wallet', 'Connect a wallet first.', 'r'); return }
+  const tok = S.tok, buy = S.side === 'buy', raw = amtRaw(); S.busy = true;
+  try {
+    goUI('Switching to Base…'); await toBase(pv);
+    goUI('Getting final quote…'); let q = await getQuote('quote');
+    const al = q.issues && q.issues.allowance;
+    if (!buy && al && al.spender) {
+      goUI('Approve ' + tok.sym + ' in your wallet…');
+      const h = await pv.request({ method: 'eth_sendTransaction', params: [{ from: wallet, to: tok.addr, data: '0x095ea7b3' + pad32(al.spender) + pad32(raw.toString(16)) }] });
+      goUI('Waiting for approval…'); const rc = await waitTx(h); if (rc.status !== '0x1') throw new Error('Approval failed');
+      q = await getQuote('quote');
+    }
+    if (!q.transaction) throw new Error('Quote has no transaction. Try again.');
+    goUI('Confirm in your wallet…'); const t = q.transaction;
+    const tx = { from: wallet, to: t.to, data: t.data, value: '0x' + BigInt(t.value || 0).toString(16) }; if (t.gas) tx.gas = '0x' + BigInt(t.gas).toString(16);
+    const h = await pv.request({ method: 'eth_sendTransaction', params: [tx] });
+    toast('Transaction sent', `<a href="https://basescan.org/tx/${esc(h)}" target="_blank" rel="noopener">View on Basescan</a>`);
+    goUI('Waiting for Base…'); const rc = await waitTx(h);
+    if (rc.status !== '0x1') throw new Error('The swap reverted. Try a higher slippage.');
+    const outD = buy ? tok.dec : 18, got = fromUnits(q.buyAmount, outD);
+    toast(buy ? 'Bought ' + tok.sym : 'Sold ' + tok.sym, `${num(got)} ${esc(buy ? tok.sym : 'ETH')} · <a href="https://basescan.org/tx/${esc(h)}" target="_blank" rel="noopener">Basescan</a>`, 'g');
+    const H = ls.get('hist', []); H.unshift({ t: Date.now(), side: S.side, sym: tok.sym, addr: tok.addr, inAmt: $('amt').value, outAmt: got, hash: h, usd: buy ? +$('amt').value * ethUsd() : +got * ethUsd() }); ls.set('hist', H.slice(0, 100));
+    $('amt').value = ''; $('qt').hidden = true; S.q = null; $('term').classList.remove('sheet');
+  } catch (e) { const m = e && (e.code === 4001 || /reject|denied|cancel/i.test(e.message || '')) ? 'You cancelled the transaction.' : (e && e.message || 'Something went wrong').slice(0, 140); toast('Trade not completed', esc(m), 'r') }
+  finally { S.busy = false; await balRefresh(); goUI() }
+}
+let ETHUSD = 0; const ethUsd = () => ETHUSD;
+async function ethPrice() { try { const r = await gt('/simple/networks/base/token_price/' + WETH, 60000); ETHUSD = +Object.values((((r.data || {}).attributes) || {}).token_prices || {})[0] || ETHUSD } catch {} }
+
+/* ---------- STOCKS ---------- */
+const STK = [['NVDAc', 'NVIDIA', '0xb20000000000000000000078ee7ce2fE4908108C'], ['METAc', 'Meta', '0xb2000000000000000000008bC8786B856E61707C'], ['AAPLc', 'Apple', '0xb200000000000000000000C2e324d24d7eEcd1fb'], ['GOOGLc', 'Alphabet', '0xb2000000000000000000002D0BA3164cc74f58B7'], ['AMZNc', 'Amazon', '0xb200000000000000000000d9192b6B456483C2E8'], ['MSFTc', 'Microsoft', '0xB200000000000000000000Ab99cFa739E253872B'], ['MSTRc', 'Strategy', '0xb2000000000000000000004884b426556b92883d'], ['SNDKc', 'SanDisk', '0xb200000000000000000000397293Cb8cda9a10c5'], ['SPCXc', 'SpaceX', '0xb2000000000000000000007b9fcbd005511aCBd5'], ['TSLAc', 'Tesla', '0xb2000000000000000000001e800a7f5189430cD0']].map(([s, n, a]) => ({ s, n, addr: a }));
+const STX = { d: {}, at: 0 };
+const tkN = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '');
+const stkBy = a => STK.find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
+const stkLike = sym => { const t = tkN(sym); return t ? STK.find(x => { const o = tkN(x.s), b = o.slice(0, -1); return t === o || t === b || t === 'X' + b || t === b + 'X' }) : null };
+const stIc = x => ic(tkN(x.s).slice(0, 4), (STX.d[x.addr.toLowerCase()] || {}).img);
+function stHome() { $('hStk').innerHTML = STK.map(x => `<a class="stc" href="#trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('') }
+async function stLoad() { if (Date.now() - STX.at < 60000) return; STX.at = Date.now(); try { const r = await gt('/networks/base/tokens/multi/' + STK.map(x => x.addr).join(','), 60000); (r.data || []).forEach(t => { const a = t.attributes || {}; STX.d[String(a.address).toLowerCase()] = { p: +a.price_usd || 0, vol: +((a.volume_usd || {}).h24) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, img: a.image_url && !/missing/.test(a.image_url) ? a.image_url : '' } }) } catch { STX.at = 0 } }
+async function stR() {
+  $('stN').textContent = STK.length + ' stocks';
+  const draw = () => { $('stT').innerHTML = '<table><thead><tr><th>Stock</th><th>Price</th><th>24h volume</th><th>Contract</th><th></th></tr></thead><tbody>' + STK.map(x => { const d = STX.d[x.addr.toLowerCase()] || {}; return `<tr><td><span class="nm">${stIc(x)}<span><b>${esc(x.s)}</b> <span class="pill ok">Verified</span><small>${esc(x.n)}</small></span></span></td><td class="n">${d.p ? px(d.p) : '—'}</td><td class="n">${d.vol ? cmp(d.vol) : '—'}</td><td class="n mu">${shortA(x.addr)} <a href="https://basescan.org/token/${x.addr}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td><td><a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="#trade/${x.addr.toLowerCase()}">Trade</a></td></tr>` }).join('') + '</tbody></table>'; stHome() };
+  draw(); await stLoad(); draw();
+}
+$('vfF').onsubmit = async e => {
+  e.preventDefault(); const a = $('vfQ').value.trim(), o = $('vfR'), show = (c, h) => { o.className = 'vo ' + c; o.innerHTML = h; o.hidden = false };
+  if (!ADDR.test(a)) return show('bad', '<b>That is not a valid address.</b>Paste the full 0x… contract of a token on Base.');
+  const hit = stkBy(a); if (hit) return show('ok', `<b>Verified · ${esc(hit.s)} (${esc(hit.n)})</b>Official Coinbase tokenized stock on Base, listed on base.org/stocks.<br><code>${esc(hit.addr)}</code>`);
+  show('', 'Checking…'); let sym = '', name = ''; try { const r = await gt('/networks/base/tokens/' + a.toLowerCase(), 60000); sym = r.data.attributes.symbol || ''; name = r.data.attributes.name || '' } catch {}
+  const lk = stkLike(sym) || STK.find(x => name && name.toLowerCase().includes(x.n.toLowerCase()));
+  if (lk) show('bad', `<b>Not the real ${esc(lk.s)}.</b>This token${sym ? ' (' + esc(sym) + ')' : ''} borrows the ${esc(lk.n)} name or ticker, but it is not the official contract.<br>Official: <code>${esc(lk.addr)}</code>`);
+  else show('bad', `<b>Not a Coinbase tokenized stock.</b>${sym ? esc(sym) + ' is' : 'This address is'} not on the official list. That does not make it a scam, only that it is not one of the ${STK.length} verified stocks.`);
+};
+
+/* ---------- PORTFOLIO ---------- */
+async function pfLoad() {
+  const H = ls.get('hist', []);
+  $('pfX').innerHTML = H.length ? '<table><thead><tr><th>When</th><th>Side</th><th>Token</th><th>Paid</th><th>Got</th><th></th></tr></thead><tbody>' + H.slice(0, 30).map(x => `<tr><td class="mu">${ago(x.t)} ago</td><td class="${x.side === 'buy' ? 'up' : 'dn'}">${x.side === 'buy' ? 'Buy' : 'Sell'}</td><td><a href="#trade/${x.addr}" style="text-decoration:none"><b>${esc(x.sym)}</b></a></td><td class="n">${esc(num(x.inAmt))} ${x.side === 'buy' ? 'ETH' : esc(x.sym)}</td><td class="n">${esc(num(x.outAmt))} ${x.side === 'buy' ? esc(x.sym) : 'ETH'}</td><td><a href="https://basescan.org/tx/${esc(x.hash)}" target="_blank" rel="noopener" style="color:var(--ac2);text-decoration:none">Basescan</a></td></tr>`).join('') + '</tbody></table>' : '<div class="emp">No trades on Corvel from this browser yet.</div>';
+  if (!wallet) { $('pfT').textContent = '—'; $('pfW').innerHTML = 'Connect a wallet to see your tokens.'; $('pfH').innerHTML = '<div class="emp"><button class="sb" onclick="connect()">Connect wallet</button></div>'; $('pfN').textContent = ''; return }
+  $('pfW').textContent = shortA(wallet) + ' · tokens you traded or opened on Corvel, plus verified stocks'; $('pfH').innerHTML = '<div class="emp">Loading balances…</div>';
+  try {
+    await ethPrice(); const addrs = [...new Set([...ls.get('held', []), ...STK.map(x => x.addr.toLowerCase())])].slice(0, 30);
+    const eth = +fromUnits(await ethBal(wallet), 18), bals = await Promise.all(addrs.map(a => erc20Bal(a, wallet).catch(() => 0n)));
+    const own = addrs.map((a, i) => ({ a, raw: bals[i] })).filter(x => x.raw > 0n); let info = {};
+    if (own.length) { const r = await gt('/networks/base/tokens/multi/' + own.map(x => x.a).join(','), 30000); (r.data || []).forEach(t => { const x = t.attributes || {}; info[String(x.address).toLowerCase()] = x }) }
+    const rows = [{ sym: 'ETH', name: 'Ether', img: '', amt: eth, p: ETHUSD, a: null }].concat(own.map(x => { const t = info[x.a] || {}; const d = t.decimals != null ? +t.decimals : 18; return { sym: t.symbol || shortA(x.a), name: t.name || '', img: t.image_url && !/missing/.test(t.image_url) ? t.image_url : '', amt: +fromUnits(x.raw, d), p: +t.price_usd || 0, a: x.a } }));
+    rows.forEach(r => r.v = r.amt * r.p); rows.sort((x, y) => y.v - x.v); const tot = rows.reduce((s, r) => s + r.v, 0);
+    $('pfT').textContent = cmp(tot).replace(/\.0K/, 'K'); $('pfN').textContent = rows.length + (rows.length === 1 ? ' token' : ' tokens');
+    $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" style="display:inline-grid;place-items:center;text-decoration:none" href="#trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
+  } catch (e) { $('pfH').innerHTML = `<div class="emp">${esc(e.message || 'Could not load balances.')}</div>` }
+}
+window.connect = connect;
+
+/* ---------- boot ---------- */
+stHome(); ethPrice(); route();
+if (ls.get('lastW', '') && window.ethereum) window.ethereum.request({ method: 'eth_accounts' }).then(a => { if (a && a[0]) { wProv = window.ethereum; wallet = a[0]; wUI() } }).catch(() => {});

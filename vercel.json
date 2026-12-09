@@ -1,5 +1,1 @@
-{
-  "rewrites": [
-    { "source": "/(trade|swap|stocks|portfolio|news|terms|privacy)", "destination": "/index.html" }
-  ]
-}
+{}
