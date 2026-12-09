@@ -438,14 +438,20 @@ window.connect = connect;
 /* ---------- orbit + sky (hero) ---------- */
 const ORB = (() => {
   const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 480, vis = true, last = 0, EL = []; window.__rx = 18; window.__ry = 0;
+  let W = 480, vis = true, last = 0, EL = []; window.__rx = 62; window.__ry = 0;
   const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}">${esc(String(x.sym).slice(0, 3).toUpperCase())}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`).join(''); EL = [...sats.children]; frame(last) };
   fill(['ETH', 'USDC', 'AERO', 'BRETT', 'DEGEN', 'TOSHI', 'VIRTUAL', 'ZORA'].map(s => ({ sym: s })));
   new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {
-    last = t; const s = t / 1000, inner = EL.slice(0, 4), outer = EL.slice(4);
-    const put = (arr, r, spd, off) => arr.forEach((el, i) => { const th = s * spd + off + i * 2 * Math.PI / arr.length, bob = Math.sin(s * 1.3 + i) * 3; el.style.transform = `translate3d(${(r * Math.cos(th)).toFixed(1)}px,${(r * Math.sin(th) + bob).toFixed(1)}px,0) translate(-50%,-50%) rotateY(${(-__ry).toFixed(2)}deg) rotateX(${(-__rx).toFixed(2)}deg)` });
-    put(inner, W * .30, .22, .4); put(outer, W * .44, -.13, 0);
+    last = t; const s = t / 1000, P = 1100, rx = __rx * Math.PI / 180, ry = __ry * Math.PI / 180, cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    const put = (arr, r, spd, off) => arr.forEach((el, i) => {
+      const th = s * spd + off + i * 2 * Math.PI / arr.length, x = r * Math.cos(th), y = r * Math.sin(th);
+      const x1 = x * cy, z1 = -x * sy, y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, k = P / (P - z2), d = z2 / r;
+      const sc = k * (.82 + .22 * d);
+      el.style.transform = `translate3d(${(x1 * k).toFixed(1)}px,${(y2 * k).toFixed(1)}px,0) translate(-50%,-50%) scale(${sc.toFixed(3)})`;
+      el.style.zIndex = z2 > 0 ? 60 + Math.round(d * 30) : 10 + Math.round((d + 1) * 15); el.style.opacity = (z2 > 0 ? 1 : .55 + .45 * (1 + d)).toFixed(2);
+    });
+    put(EL.slice(0, 4), W * .30, .32, .4); put(EL.slice(4), W * .44, -.2, 0);
   }
   const loop = t => { if (vis && VIEW === 'home') frame(t); requestAnimationFrame(loop) }; if (RM) frame(0); else requestAnimationFrame(loop);
   new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(orbit);
@@ -456,8 +462,8 @@ const ORB = (() => {
   const o3d = $('o3d'); let tx = 0, ty = 0, gx = 0, gy = 0, gyro = false;
   if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width * 2)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height * 2)) }, { passive: true });
   addEventListener('deviceorientation', e => { if (e.gamma == null) return; gyro = true; tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 25)) }, { passive: true });
-  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 18 - gy * 12; __ry = gx * 16; o3d.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
-  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = 'rotateX(16deg)';
+  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 62 - gy * 8; __ry = gx * 12; o3d.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
+  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = 'rotateX(62deg)';
   return { fill };
 })();
 
