@@ -5,7 +5,7 @@ window.CORVEL_CONFIG = {
 
   // Social links. Leave the bare https://x.com/ to hide them.
   x: 'https://x.com/CorvelHQ',
-  telegram: 'https://t.me/',
+  telegram: 'https://t.me/CorvelHQ',
 
   // Quick-buy buttons in ETH, and the default slippage (300 = 3%).
   quickBuy: [0.005, 0.01, 0.05, 0.1],
