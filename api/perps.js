@@ -21,7 +21,8 @@ module.exports = async (req, res) => {
     const out = (d.order_book_details || []).filter(m => m.market_type === 'perp' && m.status === 'active').map(m => ({
       id: m.market_id, coin: m.symbol, mark: +m.mark_price, oracle: +m.index_price, chg: +m.daily_price_change,
       vol: +m.daily_quote_token_volume, oiUsd: +m.open_interest_usd, funding: fr[m.market_id] ?? null,
-      maxLev: Math.max(1, Math.floor(10000 / (+m.min_initial_margin_fraction || 10000))), mmr: (+m.maintenance_margin_fraction || 0) / 10000
+      maxLev: Math.max(1, Math.floor(10000 / (+m.min_initial_margin_fraction || 10000))), mmr: (+m.maintenance_margin_fraction || 0) / 10000,
+      sd: +m.size_decimals, pd: +m.price_decimals, minBase: +m.min_base_amount, minQuote: +m.min_quote_amount
     }));
     res.setHeader('Cache-Control', 's-maxage=10, stale-while-revalidate=30');
     return res.status(200).json({ venue: 'Lighter · Robinhood Chain', markets: out });

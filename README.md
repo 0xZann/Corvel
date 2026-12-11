@@ -21,6 +21,13 @@ Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodcha
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   Without it the tunnel key is derived from `ZEROX_API_KEY`. Changing it rotates the key; browsers pick up the new one automatically.
 
+## In-app perps trading (Lighter)
+`lighter.js` + `vendor/lighter/` (official signer from elliottech/lighter-go `web-wasm`, sha256 in `vendor/lighter/manifest.json`).
+1. Deposit USDG → `deposit(address,uint16,uint8,uint256)` on Lighter's contract `0x94bA…FfF9d` (asset 3, route 0); first deposit creates the Lighter account.
+2. Enable trading → API key index 77 generated in the browser, wallet signs ChangePubKey (chain id 466324).
+3. Market orders, reduce-only close, leverage update, withdraw (then Claim via `withdrawPendingBalance`) are signed in the browser and sent to `api.rh.lighter.xyz/api/v1/sendTx`.
+The key is stored in the browser's localStorage per wallet; Corvel's server never sees it.
+
 ## Logos
 Meme logos: GeckoTerminal first, DexScreener as fallback (cached in the browser). Stock Tokens: brand-coloured tiles with the company logo by ticker.
 

@@ -38,7 +38,7 @@ const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 0 ? '+' : '') + (+v
 const cls = v => v >= 0 ? 'up' : 'dn';
 function ago(t) { const s = (Date.now() - new Date(t)) / 1000; if (!isFinite(s)) return '—'; if (s < 60) return Math.max(1, s | 0) + 's'; if (s < 3600) return (s / 60 | 0) + 'm'; if (s < 86400) return (s / 3600 | 0) + 'h'; if (s < 86400 * 60) return (s / 86400 | 0) + 'd'; return (s / 86400 / 30 | 0) + 'mo' }
 const shortA = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
-window.cvFb = el => { const r = (el.dataset.fb || '').split('|').filter(Boolean); if (!r.length) { const sp = el.parentElement, a = sp && sp.dataset && sp.dataset.ad; el.remove(); if (a) dsWant(a, true); return } el.dataset.fb = r.slice(1).join('|'); el.src = r[0] };
+window.cvFb = el => { const r = (el.dataset.fb || '').split('|').filter(Boolean); if (!r.length) { const sp = el.parentElement, a = sp && sp.dataset && sp.dataset.ad; el.remove(); if (a && !sp.classList.contains('bt')) dsWant(a, true); return } el.dataset.fb = r.slice(1).join('|'); el.src = r[0] };
 // DexScreener as a second logo source for Robinhood Chain tokens (cached in the browser).
 const DSL = (() => { try { return JSON.parse(localStorage.getItem('cv:dsl') || '{}') } catch { return {} } })(); const dsQ = new Set(); let dsT = 0;
 function dsWant(a, failed) { a = String(a || '').toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(a)) return; const v = DSL[a]; if (typeof v === 'number' && Date.now() - v < 36e5) return; if (typeof v === 'string' && !failed) return dsApply(a); if (failed && typeof v === 'string') { DSL[a] = Date.now(); return } dsQ.add(a); clearTimeout(dsT); dsT = setTimeout(dsRun, 250) }
@@ -50,10 +50,13 @@ const brandOf = t => { t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '
 const isLight = c => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return 0.299 * r + 0.587 * g + 0.114 * b > 170 };
 const imgTag = (src, cls) => { const L = (Array.isArray(src) ? src : [src]).filter(Boolean); return L.length ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(L[0])}" data-fb="${esc(L.slice(1).join('|'))}" alt="" loading="lazy" onerror="cvFb(this)">` : '' };
 // Company logos for Robinhood Stock Tokens: ticker logo first, the company site icon for private names, Robinhood's token icon last.
-const stockLogos = (ticker, rhLogo, isin) => { const L = []; if (/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin || '')) L.push(`https://assets.parqet.com/logos/isin/${isin}?format=png&size=128`); if (rhLogo) L.push(rhLogo); return L };
+const PRIVD = { ANT: 'anthropic.com', SPCX: 'spacex.com', OPENAI: 'openai.com', CBRS: 'cerebras.ai', XAI: 'x.ai', SHEIN: 'shein.com', STRIPE: 'stripe.com', DBX: 'databricks.com' };
+// Company logo by ISIN (exact company, square, brand colours); private companies also try their site icon. Never Robinhood's generic token icon.
+const stockLogos = (ticker, _rh, isin) => { const t = String(ticker || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), L = []; if (/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin || '')) L.push(`https://assets.parqet.com/logos/isin/${isin}?format=png&size=128`); if (PRIVD[t]) L.push(`https://www.google.com/s2/favicons?domain=${PRIVD[t]}&sz=256`); return L };
+let stSwT = 0; function stSweep() { clearTimeout(stSwT); stSwT = setTimeout(async () => { await stkList(); document.querySelectorAll('.tki.bt[data-ad]').forEach(sp => { if (sp.querySelector('img')) return; const x = stockByAddr(sp.dataset.ad); if (x) sp.insertAdjacentHTML('beforeend', imgTag(stockLogos(x.s, null, x.isin))) }) }, 120) }
 const stockByAddr = a => (typeof STK !== 'undefined' ? STK : []).find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
 function hueOf(s) { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
-const ic = (sym, img, addr, bc) => { const a = String(addr || '').toLowerCase(), has = Array.isArray(img) ? img.length : !!img; let im = img; if (!has && typeof DSL[a] === 'string') im = DSL[a]; else if (!has && a) setTimeout(() => dsWant(a), 0);
+const ic = (sym, img, addr, bc) => { const a = String(addr || '').toLowerCase(), has = Array.isArray(img) ? img.length : !!img; let im = img; if (bc) { if (!has && a) setTimeout(stSweep, 0) } else if (!has && typeof DSL[a] === 'string') im = DSL[a]; else if (!has && a) setTimeout(() => dsWant(a), 0);
   return `<span class="tki${bc ? ' bt' : ''}" style="--h:${hueOf(sym)}${bc ? ';--bc:' + bc : ''}"${a ? ` data-ad="${a}"` : ''}>${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${imgTag(im)}</span>` };
 function toast(t, m, k) { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.innerHTML = `<b>${esc(t)}</b><span>${m || ''}</span>`; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6500) }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -92,7 +95,7 @@ function pools(r) {
     if (!ADDR.test(addr) || QUOTES.has(addr)) return;
     const ch = a.price_change_percentage || {}, tx = (a.transactions || {}).h24 || {};
     out.push({
-      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, logoOf(addr, t.image_url), (stockByAddr(addr) || {}).isin) : logoOf(addr, t.image_url), bc: /robinhood token/i.test(t.name || '') ? brandOf(t.symbol) : '', dec: t.decimals,
+      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, null, (stockByAddr(addr) || {}).isin) : logoOf(addr, t.image_url), bc: /robinhood token/i.test(t.name || '') ? brandOf(t.symbol) : '', dec: t.decimals,
       p: +(flip ? a.quote_token_price_usd : a.base_token_price_usd) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, fdv: +a.fdv_usd || 0, liq: +a.reserve_in_usd || 0,
       vol: +((a.volume_usd || {}).h24) || 0, c5: flip ? null : +ch.m5, c1: flip ? null : +ch.h1, c24: flip ? null : +ch.h24, buys: tx.buys || 0, sells: tx.sells || 0,
       created: a.pool_created_at, dex: ((rel.dex || {}).data || {}).id || '', pair: a.name || ''
@@ -131,7 +134,7 @@ const walletList = () => { const L = [...WP]; if (!L.length && window.ethereum) 
 function provider() { if (AK && AK.getWalletProvider) { try { const p = AK.getWalletProvider(); if (p) return p } catch {} } return wProv || window.ethereum || null }
 function wUI() {
   ['wb', 'wb2'].forEach(id => { const b = $(id); if (!b) return; b.classList.toggle('on', !!wallet); b.innerHTML = wallet ? '<i></i>' + shortA(wallet) : 'Connect wallet' });
-  balRefresh(); if (VIEW === 'portfolio') pfLoad(); if (VIEW === 'quantum' && window.PQ) PQ.page();
+  balRefresh(); if (VIEW === 'portfolio') pfLoad(); if (VIEW === 'quantum' && window.PQ) PQ.page(); if (VIEW === 'perps' && window.LX) LX.start();
 }
 async function useProvider(pv, name) {
   try {

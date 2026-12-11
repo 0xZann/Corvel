@@ -14,7 +14,7 @@ window.PERPS = (() => {
     try { const r = await fetch('/api/perps?type=markets'); if (!r.ok) throw 0; return (await r.json()).markets }
     catch {
       const [d, f] = await Promise.all([lt('/orderBookDetails'), lt('/funding-rates').catch(() => ({}))]); const fr = {}; (f.funding_rates || []).forEach(x => { if (x.exchange === 'lighter') fr[x.market_id] = +x.rate });
-      return (d.order_book_details || []).filter(m => m.market_type === 'perp' && m.status === 'active').map(m => ({ id: m.market_id, coin: m.symbol, mark: +m.mark_price, oracle: +m.index_price, chg: +m.daily_price_change, vol: +m.daily_quote_token_volume, oiUsd: +m.open_interest_usd, funding: fr[m.market_id] ?? null, maxLev: Math.max(1, Math.floor(10000 / (+m.min_initial_margin_fraction || 10000))), mmr: (+m.maintenance_margin_fraction || 0) / 10000 }));
+      return (d.order_book_details || []).filter(m => m.market_type === 'perp' && m.status === 'active').map(m => ({ id: m.market_id, coin: m.symbol, mark: +m.mark_price, oracle: +m.index_price, chg: +m.daily_price_change, vol: +m.daily_quote_token_volume, oiUsd: +m.open_interest_usd, funding: fr[m.market_id] ?? null, maxLev: Math.max(1, Math.floor(10000 / (+m.min_initial_margin_fraction || 10000))), mmr: (+m.maintenance_margin_fraction || 0) / 10000, sd: +m.size_decimals, pd: +m.price_decimals, minBase: +m.min_base_amount, minQuote: +m.min_quote_amount }));
     }
   }
   async function candles(m, iv) {
@@ -98,14 +98,16 @@ window.PERPS = (() => {
        <div class="fl"><span>Position size</span><span class="n">USD</span></div><div class="amt"><input id="ppS" inputmode="decimal" value="${P.size}"><span>USD</span></div>
        <div class="fl"><span>Leverage</span><b class="n" id="ppLv">${Math.min(P.lev, m.maxLev)}x</b></div><input type="range" class="rng" id="ppR" min="1" max="${m.maxLev}" step="1" value="${Math.min(P.lev, m.maxLev)}">
        <div class="qt" id="ppC"></div>
-       <a class="go ${P.side === 'short' ? 's' : ''}" id="ppGo" href="${UI}${encodeURIComponent(m.coin)}" target="_blank" rel="noopener">${P.side === 'long' ? 'Long' : 'Short'} ${esc(m.coin)} on Lighter ↗</a>
-       <p class="fine2">Estimate for isolated margin at today's mark price, using Lighter's maintenance margin. Also tradable in Robinhood Wallet. Leverage can wipe out your margin in minutes on a meme coin; the venue's own numbers are final.</p></div></div></div>`;
+       <button class="go ${P.side === 'short' ? 's' : ''}" id="ppGo"></button><a class="lnk" style="font-size:12px;text-align:center" href="${UI}${encodeURIComponent(m.coin)}" target="_blank" rel="noopener">Or open ${esc(m.coin)} on Lighter ↗</a>
+       <p class="fine2">Liquidation shown is an isolated-margin estimate. Orders here use cross margin on Lighter; your real liquidation price appears in the account panel above once the position is open. Leverage can wipe out your margin in minutes on a meme coin; the venue's own numbers are final.</p></div></div></div>`;
     $('ppT').onclick = e => { const b = e.target.closest('[data-tf]'); if (!b) return; P.tf = b.dataset.tf; [...$('ppT').querySelectorAll('[data-tf]')].forEach(x => x.setAttribute('aria-pressed', x === b)); bars() };
     $('ppD').querySelector('.side').onclick = e => { const b = e.target.closest('[data-ps]'); if (!b) return; P.side = b.dataset.ps; detailR() };
-    $('ppS').oninput = () => { P.size = Math.max(0, +$('ppS').value || 0); calcR() };
-    $('ppR').oninput = () => { P.lev = +$('ppR').value; $('ppLv').textContent = P.lev + 'x'; calcR() };
-    calcR(); bars(true);
+    $('ppS').oninput = () => { P.size = Math.max(0, +$('ppS').value || 0); calcR(); goUI() };
+    $('ppR').oninput = () => { P.lev = +$('ppR').value; $('ppLv').textContent = P.lev + 'x'; calcR(); goUI() };
+    $('ppGo').onclick = () => { if (!wallet) return connect(); if (window.LX) LX.open(P.sel, P.side, P.size, Math.min(P.lev, P.sel.maxLev)) };
+    goUI(); calcR(); bars(true);
   }
+  function goUI() { const b = $('ppGo'), m = P.sel; if (!b || !m) return; const st = window.LX ? LX.state() : {}; b.disabled = !!st.busy; b.textContent = !st.wallet ? 'Connect wallet' : st.acct == null ? 'Deposit USDG to start (above)' : !st.ready ? 'Enable trading · one signature' : `${P.side === 'long' ? 'Long' : 'Short'} ${m.coin} · $${num(P.size)} at ${Math.min(P.lev, m.maxLev)}x`; if (st.wallet && st.acct == null) b.disabled = true }
   async function bars(keep) {
     const m = P.sel, tf = P.tf; if (!keep) P.bars = []; drawCandles($('ppV'), P.bars, { empty: 'Loading candles…', day: tf === '1d' || tf === '4h' });
     try { const b = await candles(m, tf); if (m !== P.sel || tf !== P.tf) return; P.bars = b; drawCandles($('ppV'), b, { day: tf === '1d' || tf === '4h' }) } catch (e) { drawCandles($('ppV'), [], { empty: 'Candles unavailable right now.' }) }
@@ -117,10 +119,11 @@ window.PERPS = (() => {
   }
   let wired = false;
   async function route(arg) {
+    if (window.LX) LX.start();
     if (!wired) { wired = true; $('ppL').onclick = e => { const r = e.target.closest('[data-c]'); if (r) { nav('/perps/' + r.dataset.c); setTimeout(() => $('ppD').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) } }; setInterval(() => { if (VIEW === 'perps' && !document.hidden) load(true).then(() => { listR(); if (P.sel) open(P.sel.coin) }).catch(() => {}) }, 20000); addEventListener('resize', () => { if (VIEW === 'perps' && P.sel && $('ppV')) drawCandles($('ppV'), P.bars, { day: P.tf === '1d' || P.tf === '4h' }) }) }
     if (!P.mk.length) $('ppL').innerHTML = '<div class="emp">Matching Lighter markets with Robinhood Chain memes…</div>';
     try { await load(); listR(); sparks(); const c = arg || (P.sel && P.sel.coin) || (P.mk[0] && P.mk[0].coin); if (c) open(c) }
     catch (e) { $('ppL').innerHTML = `<div class="emp">${esc(e.message || 'Perp data is unavailable right now.')}</div>` }
   }
-  return { route, load, count: () => P.mk.length };
+  return { route, load, count: () => P.mk.length, market: id => P.mk.find(x => x.id === id), goUI };
 })();

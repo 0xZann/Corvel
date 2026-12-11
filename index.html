@@ -385,6 +385,15 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
 .paM b{display:block;font-size:14px}.paM small{display:block;color:var(--mu);font-size:11px}.paM em{font:400 12px var(--mono);font-style:normal;color:var(--mu)}
 /* v2: Robinhood Chain, perps, quantum, motion */
 /* v3: richer pages */
+/* lighter account panel */
+.lxa{display:grid;gap:12px;padding:18px;border-radius:20px;border:1px solid rgba(77,134,255,.28);background:linear-gradient(180deg,rgba(77,134,255,.09),rgba(255,255,255,.01) 50%),#0B0D12;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.lxh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.lxb{display:block;font-size:30px;letter-spacing:-.03em}.lxh small{display:block;font-size:12px}
+.lxr{display:flex;gap:8px;flex-wrap:wrap}.lxf{display:flex;gap:8px;flex:1;min-width:260px}.lxf input{flex:1;min-width:0;height:40px;border-radius:999px;border:1px solid var(--ln2);background:#07080A;padding:0 14px;font:400 14px var(--mono);outline:none}.lxf input:focus{border-color:var(--ac)}
+.lxbusy{display:flex;align-items:center;gap:10px;font-size:13px;color:#9CC0FF}.lxbusy i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(156,192,255,.3);border-top-color:#9CC0FF;animation:spin .8s linear infinite}
+.lxp{display:grid;gap:8px}.lxpi{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+.lxpi b{font-size:15px}.lxpi small{display:block;color:var(--mu);font:400 11px var(--mono)}.lxpi .r{text-align:right}
+.lxc{max-width:380px}
+
 .ph{position:relative;overflow:hidden;border-radius:22px;padding:clamp(22px,4vw,40px);border:1px solid rgba(77,134,255,.22);background:radial-gradient(800px 340px at 100% 0%,rgba(0,82,255,.22),transparent 60%),radial-gradient(600px 300px at 0% 120%,rgba(77,134,255,.1),transparent 60%),#0A0C11;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 40px 90px -50px rgba(0,82,255,.6)}
 .ph>*:not(.lat){position:relative;z-index:1}.ph .lat{opacity:.75}
 .ph .k{margin-bottom:10px;padding-right:64px}.bx h3{flex-wrap:wrap}.ph .ps{margin-top:12px}
@@ -677,10 +686,11 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
   <p class="k">Perps · Lighter on Robinhood Chain</p><h1 class="pt">Perps for <em>Robinhood memes</em></h1>
   <p class="ps">Only meme coins that trade on Robinhood Chain, on the chain's official perps venue. USDG margin, settled on Robinhood Chain, also tradable in Robinhood Wallet.</p>
   <div class="hks" id="ppK"></div></div>
+ <div class="lxa" id="lxA"></div>
  <div class="sh2"><b>Markets</b><small id="ppN"></small></div>
  <div class="pgd" id="ppL"><div class="emp">Loading…</div></div>
  <div id="ppD"></div>
- <div class="note"><span class="pill wn">Risk</span><span><b>Perps on meme coins are thin and violent.</b> A 60% wick in minutes has already happened on Robinhood memes. Corvel shows the data and opens Lighter; your order, margin and liquidation are handled there.</span></div>
+ <div class="note"><span class="pill wn">Risk</span><span><b>Perps on meme coins are thin and violent.</b> A 60% wick in minutes has already happened on Robinhood memes. Orders go straight from your browser to Lighter's Robinhood Chain instance, where margin and liquidation are handled. Start small.</span></div>
 </div></main>
 
 <!-- QUANTUM -->
@@ -710,6 +720,7 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="perps.js"></script>
+<script src="lighter.js"></script>
 <script src="quantum.js"></script>
 <script src="fx.js"></script>
 <script>(function(){if(/^\/(perps|quantum)/.test(location.pathname))try{route()}catch(e){}})()</script>
