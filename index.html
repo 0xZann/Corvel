@@ -384,6 +384,58 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
 .paM button:hover,.paM button[aria-current]{background:var(--pn2)}.paM .tki{width:30px;height:30px}
 .paM b{display:block;font-size:14px}.paM small{display:block;color:var(--mu);font-size:11px}.paM em{font:400 12px var(--mono);font-style:normal;color:var(--mu)}
 /* v2: Robinhood Chain, perps, quantum, motion */
+/* v3: richer pages */
+.ph{position:relative;overflow:hidden;border-radius:22px;padding:clamp(22px,4vw,40px);border:1px solid rgba(77,134,255,.22);background:radial-gradient(800px 340px at 100% 0%,rgba(0,82,255,.22),transparent 60%),radial-gradient(600px 300px at 0% 120%,rgba(77,134,255,.1),transparent 60%),#0A0C11;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 40px 90px -50px rgba(0,82,255,.6)}
+.ph>*:not(.lat){position:relative;z-index:1}.ph .lat{opacity:.75}
+.ph .k{margin-bottom:10px;padding-right:64px}.bx h3{flex-wrap:wrap}.ph .ps{margin-top:12px}
+.phi{position:absolute!important;right:clamp(18px,3vw,34px);top:clamp(18px,3vw,30px);width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(160deg,#2C6BFF,#0B2A80);box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 14px 30px -10px rgba(0,82,255,.8);animation:bob 5s ease-in-out infinite}
+.phi svg{width:26px;height:26px}@keyframes bob{50%{transform:translateY(-6px) rotate(-4deg)}}
+@media(max-width:600px){.phi{width:42px;height:42px;border-radius:12px}.phi svg{width:20px;height:20px}.ph .pt{padding-right:46px}}
+.hks{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hk{display:inline-flex;align-items:baseline;gap:7px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035);backdrop-filter:blur(6px);font-size:12px;color:var(--mu)}
+.hk b{font:700 15px var(--mono);color:var(--ink)}
+.sh2{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}.sh2 b{font:400 30px/1 var(--sf)}.sh2 small{color:var(--mu);font:400 12px var(--mono)}
+/* perps cards */
+.pgd{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.pcd{position:relative;display:grid;gap:10px;text-align:left;padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 45%),#0B0D12;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 24px 50px -30px rgba(0,0,0,.9);color:var(--ink);overflow:hidden;transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .3s,box-shadow .3s}
+.pcd::after{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;background:radial-gradient(300px 120px at 100% 0%,rgba(0,82,255,.2),transparent 70%);opacity:.6}
+.pcd:hover{transform:translateY(-3px);border-color:rgba(77,134,255,.5)}
+.pcd.on{border-color:var(--ac);box-shadow:0 0 0 1px rgba(77,134,255,.4),0 30px 60px -30px rgba(0,82,255,.8)}
+.pct{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}.pct .tki{width:40px;height:40px}
+.pct b{display:block;font-size:16px}.pct b em{font-style:normal;color:var(--mu);font-weight:500;font-size:12px}.pct small{display:block;color:var(--mu);font-size:11px}
+.pch2{font:700 12px var(--mono);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.05)}.pch2.up{background:rgba(34,201,154,.13)}.pch2.dn{background:rgba(246,70,93,.13)}
+.ppx{font-size:26px;font-weight:700;letter-spacing:-.03em}
+.spk{width:100%;height:46px;display:block}
+.pst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}.pst i{display:block;font-style:normal;color:var(--mu);font-size:10px}.pst b{font-size:12px}
+/* stock cards */
+.srow2 input{width:100%;height:46px;border-radius:999px;border:1px solid var(--ln2);background:#0B0D12;padding:0 18px;font-size:14px;outline:none}.srow2 input:focus{border-color:var(--ac)}
+.sgd{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.skc{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.01) 45%),#0B0D12;text-decoration:none;transition:transform .3s,border-color .3s;position:relative;overflow:hidden}
+.skc::before{content:"";position:absolute;inset:0;background:radial-gradient(220px 90px at 0% 0%,var(--bc,rgba(0,82,255,.25)),transparent 70%);opacity:.35;pointer-events:none}
+.skc:hover{transform:translateY(-3px);border-color:rgba(77,134,255,.5)}
+.skc .tki{width:48px;height:48px}.skc b{font-size:16px;display:flex;gap:6px;align-items:center}.skc small{display:block;color:var(--mu);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skc .r{text-align:right;font:700 14px var(--mono)}.skc .r small{font-weight:400}
+.skc .ft2{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font:400 11px var(--mono);color:var(--mu)}
+.skc .ft2 a{color:var(--ac2);text-decoration:none}
+/* brand stock tiles */
+.tki.tki.bt{background:var(--bc)!important;color:#fff!important;border-radius:30%!important}.tki.bt img{background:transparent!important;object-fit:contain;padding:20%;filter:brightness(0) invert(1)}.tki.bt img.fav{filter:none;padding:0;object-fit:cover}
+.stc .tki.bt{box-shadow:0 0 0 2px rgba(255,255,255,.12),0 6px 14px -4px rgba(0,0,0,.6)}
+.cf.st{background:var(--bc,#fff)}.cf.st img{filter:brightness(0) invert(1);background:transparent!important}.cf.st img.fav{filter:none}
+.tki.tki.bt.lt{color:#111!important}.tki.bt.lt img,.cf.st.lt img{filter:brightness(0)!important}.tki.bt.lt img.fav,.cf.st.lt img.fav{filter:none!important}
+/* portfolio */
+.pfh b{position:relative}.pfbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.06)}.pfbar i{display:block;height:100%}
+/* depth for boxes and terminal */
+.bx,.tl,.tc .card,.tr .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01) 40%),#0B0D12!important;border-color:rgba(255,255,255,.08)!important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 30px 60px -40px rgba(0,0,0,.9)}
+.bx h3{font:400 24px/1 var(--sf)}
+.tabs button,.tbar button,.mt button,.side button,.slp button,.qk button{transition:background .25s,color .25s,transform .15s,box-shadow .25s}
+.tabs button[aria-pressed=true],.tbar button[aria-pressed=true]{background:linear-gradient(180deg,rgba(77,134,255,.25),rgba(0,82,255,.12));color:#fff;box-shadow:inset 0 0 0 1px rgba(77,134,255,.35)}
+.side button.b[aria-pressed=true]{box-shadow:0 10px 24px -10px rgba(34,201,154,.7)}.side button.s[aria-pressed=true]{box-shadow:0 10px 24px -10px rgba(246,70,93,.7)}
+.go{background:linear-gradient(180deg,#2BD9A8,#1BB386)!important;box-shadow:0 12px 30px -12px rgba(34,201,154,.8),0 1px 0 rgba(255,255,255,.3) inset}.go.s{background:linear-gradient(180deg,#FF5F73,#E23A51)!important;box-shadow:0 12px 30px -12px rgba(246,70,93,.8),0 1px 0 rgba(255,255,255,.3) inset}
+.lr{transition:background .2s,transform .2s}.lr:hover{transform:translateX(3px)}
+.lr .tki,.brow .tki{box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+.th .tid .tki{width:52px;height:52px;box-shadow:0 0 0 3px rgba(77,134,255,.25),0 12px 30px -10px rgba(0,82,255,.7)}
+button:active{transform:scale(.97)}
+
 /* menu deck v2 */
 .mmb{display:none!important}
 .mm{position:fixed;inset:0;z-index:29;top:0;right:0;width:100%;max-height:none;height:100vh;height:100dvh;overflow:auto;padding:78px max(5vw,18px) calc(20px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;gap:14px;
@@ -554,7 +606,7 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
    <div><p class="k rv">Questions</p><h2 class="h2 rv">Before you<br>connect.</h2></div>
    <div>
     <details><summary>Where do my trades happen?</summary><p>Spot trades settle on Robinhood Chain through DEXs such as Uniswap and Aerodrome, routed by 0x. Tokens go straight to your wallet. Corvel never holds your funds.</p></details>
-    <details><summary>How do perps work here?</summary><p>Corvel shows perp markets from Hyperliquid for meme coins that trade on Robinhood Chain, and only when the ticker and price both match. The Trade button opens Hyperliquid, where you place the order. Leverage on a meme coin can wipe out your margin fast.</p></details>
+    <details><summary>How do perps work here?</summary><p>Corvel shows perp markets from Lighter, the official perps venue of Robinhood Chain, for meme coins that trade on Robinhood Chain, and only when the ticker and price both match. The Trade button opens Lighter (or use Robinhood Wallet), where you place the order with USDG margin. Leverage on a meme coin can wipe out your margin fast.</p></details>
     <details><summary>Is my wallet quantum-safe now?</summary><p>No website can make it so: Robinhood Chain, like every EVM chain, verifies ECDSA signatures. Corvel seals the data around your trades with post-quantum crypto and shows whether your key is exposed. When post-quantum accounts arrive, move long-term funds first.</p></details>
     <details><summary>How good is the safety check?</summary><p>It reads the contract and holders through GoPlus: honeypot, taxes, owner rights, locked liquidity, top holders. It catches common traps, not all of them. New tokens can still go to zero.</p></details>
     <details><summary>Do I need to sign up?</summary><p>No. Connect a wallet on Robinhood Chain and that is your account.</p></details>
@@ -602,30 +654,36 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
 
 <!-- STOCKS -->
 <main id="stocksV" hidden><div class="pg">
- <div><h1 class="pt">Stock Tokens on <em>Robinhood Chain</em></h1><p class="ps">Issued by Robinhood. The list below is read live from Robinhood's own asset endpoint. Anything else using these tickers is not official.</p></div>
+ <div class="ph"><canvas class="lat" id="lat5" aria-hidden="true"></canvas><div class="phi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/></svg></div>
+  <p class="k">Stocks · Robinhood Stock Tokens</p><h1 class="pt">Real shares, <em>on-chain</em></h1><p class="ps">Issued by Robinhood. Read live from Robinhood's own asset list. Anything else using these tickers is not official.</p>
+  <div class="hks" id="stK"><span class="hk"><b id="stC">—</b>official tokens</span><span class="hk"><b>24/7</b>trading</span><span class="hk"><b>1:1</b>backed by real shares</span></div></div>
  <section class="bx"><h3>Check a token <small>Paste a Robinhood Chain contract address</small></h3><form class="vf" id="vfF"><input id="vfQ" placeholder="0x…" autocomplete="off" spellcheck="false"><button class="sb" type="submit">Check</button></form><div class="vo" id="vfR" hidden></div></section>
- <section class="bx"><h3>Official contracts <small id="stN"></small></h3><div class="srow"><div class="srch" style="padding:0;border:0"><input id="stF" placeholder="Filter by ticker or company" autocomplete="off"></div></div><div class="tbl" id="stT"></div></section>
+ <div class="sh2"><b>Official contracts</b><small id="stN"></small></div><div class="srow2"><input id="stF" placeholder="Filter by ticker or company" autocomplete="off"></div><div class="sgd" id="stT"></div>
  <p class="mu" style="font-size:13px;margin:0">Stock Tokens need verification with Robinhood and are not available everywhere. Match the contract address before you buy.</p>
 </div></main>
 
 <!-- PORTFOLIO -->
 <main id="portfolioV" hidden><div class="pg">
- <div class="pfh"><p class="k">Wallet value on Robinhood Chain</p><b class="n" id="pfT">—</b><p class="ps" id="pfW">Connect a wallet to see your tokens.</p></div>
+ <div class="pfh ph"><canvas class="lat" id="lat6" aria-hidden="true"></canvas><p class="k">Wallet value on Robinhood Chain</p><b class="n" id="pfT">—</b><p class="ps" id="pfW">Connect a wallet to see your tokens.</p><div class="pfbar" id="pfBar"></div></div>
  <section class="bx"><h3>Holdings <small id="pfN"></small></h3><div class="tbl" id="pfH"></div></section>
  <section class="bx"><h3>Your trades on Corvel <small>stored in this browser · PQ ✓ = ML-DSA signed</small></h3><div class="tbl" id="pfX"></div></section>
 </div></main>
 
 <!-- PERPS -->
 <main id="perpsV" hidden><div class="pg">
- <div><h1 class="pt">Perps for <em>Robinhood memes</em></h1><p class="ps">Only meme coins that trade on Robinhood Chain. A market shows up when its ticker and its price both match the Robinhood Chain spot pool, or when it is pinned in settings. Data from Hyperliquid, refreshed every 20 seconds.</p></div>
+ <div class="ph"><canvas class="lat" id="lat4" aria-hidden="true"></canvas><div class="phi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></div>
+  <p class="k">Perps · Lighter on Robinhood Chain</p><h1 class="pt">Perps for <em>Robinhood memes</em></h1>
+  <p class="ps">Only meme coins that trade on Robinhood Chain, on the chain's official perps venue. USDG margin, settled on Robinhood Chain, also tradable in Robinhood Wallet.</p>
+  <div class="hks" id="ppK"></div></div>
+ <div class="sh2"><b>Markets</b><small id="ppN"></small></div>
+ <div class="pgd" id="ppL"><div class="emp">Loading…</div></div>
  <div id="ppD"></div>
- <section class="bx"><h3>Markets <small id="ppN"></small></h3><div class="tbl" id="ppL"><div class="emp">Loading…</div></div></section>
- <div class="note"><span class="pill wn">Risk</span><span><b>Perps on meme coins are thin and violent.</b> A 60% wick in minutes has already happened on Robinhood memes. Corvel shows the data and opens the venue; your order, margin and liquidation are handled there.</span></div>
+ <div class="note"><span class="pill wn">Risk</span><span><b>Perps on meme coins are thin and violent.</b> A 60% wick in minutes has already happened on Robinhood memes. Corvel shows the data and opens Lighter; your order, margin and liquidation are handled there.</span></div>
 </div></main>
 
 <!-- QUANTUM -->
 <main id="quantumV" hidden><div class="pg">
- <div class="qhero"><canvas class="lat" id="lat2" aria-hidden="true"></canvas><h1 class="pt">Quantum <em>era</em></h1><p class="ps">ECDSA, the signature behind every EVM wallet, would fall to a large enough quantum computer. That machine does not exist yet. Here is what Corvel protects today, and how exposed your own wallet is.</p></div>
+ <div class="ph qhero"><canvas class="lat" id="lat2" aria-hidden="true"></canvas><div class="phi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg></div><p class="k">Post-quantum</p><h1 class="pt">Quantum <em>era</em></h1><p class="ps">ECDSA, the signature behind every EVM wallet, would fall to a large enough quantum computer. That machine does not exist yet. Here is what Corvel protects today, and how exposed your own wallet is.</p></div>
  <div class="qgrid">
   <div class="qc" id="qTun"></div>
   <div class="qc" id="qKey"></div>
@@ -635,14 +693,14 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
 </div></main>
 
 <main id="termsV" hidden><div class="pg legal"><h1 class="pt">Terms</h1><p class="ps">Last updated: 11 December 2026</p>
- <h2>What Corvel is</h2><p>Corvel is an independent interface, not affiliated with Robinhood or Hyperliquid. It shows public market data for tokens on Robinhood Chain and helps you build swap transactions that you sign in your own wallet. Swaps are executed by decentralized exchanges and routed by 0x. Perp markets are shown from Hyperliquid; orders are placed on Hyperliquid, not on Corvel. Corvel does not hold funds, keys or orders.</p>
+ <h2>What Corvel is</h2><p>Corvel is an independent interface, not affiliated with Robinhood or Lighter. It shows public market data for tokens on Robinhood Chain and helps you build swap transactions that you sign in your own wallet. Swaps are executed by decentralized exchanges and routed by 0x. Perp markets are shown from Lighter's Robinhood Chain instance; orders are placed on Lighter, not on Corvel. Corvel does not hold funds, keys or orders.</p>
  <h2>Risk</h2><p>Meme coins and newly launched tokens are highly volatile and often lose all their value. Leveraged perps can be liquidated within minutes. Safety checks and liquidation estimates come from third-party data and simple formulas and can be wrong. Only trade what you can afford to lose. Nothing on Corvel is financial advice.</p>
  <h2>Post-quantum features</h2><p>The PQ tunnel, signed receipts and exposure check reduce specific risks. They do not make your wallet or on-chain transactions quantum-resistant.</p>
  <h2>Your responsibility</h2><p>You are responsible for the transactions you sign, for checking contract addresses, and for following the laws where you live. Stock Tokens and perps may not be available in your country.</p>
  <h2>No warranty</h2><p>Corvel is provided as is. Data can be delayed or wrong, and the service can be unavailable at any time.</p></div></main>
 <main id="privacyV" hidden><div class="pg legal"><h1 class="pt">Privacy</h1><p class="ps">Last updated: 11 December 2026</p>
  <h2>What we collect</h2><p>Nothing that identifies you. Corvel has no accounts and no analytics. Your wallet address is only used to load balances and build transactions, and swap requests travel through the PQ tunnel when it is on.</p>
- <h2>Third parties</h2><p>To show data and route swaps your browser or our server talks to GeckoTerminal, GoPlus, 0x, Hyperliquid, Robinhood's asset API and Robinhood Chain, Ethereum, Base and Arbitrum RPC providers. They may log requests under their own policies.</p>
+ <h2>Third parties</h2><p>To show data and route swaps your browser or our server talks to GeckoTerminal, GoPlus, 0x, Lighter, DexScreener, Robinhood's asset API and Robinhood Chain, Ethereum, Base and Arbitrum RPC providers. They may log requests under their own policies.</p>
  <h2>Local storage</h2><p>Settings, the tokens you trade, your Corvel trade history, your post-quantum signing key and its receipts are kept in your browser's local storage. Clearing site data removes them, including the key.</p></div></main>
 
 <div class="wm" id="wm" hidden><div class="wmc"><div class="t"><b>Connect wallet</b><button id="wmX" aria-label="Close">✕</button></div><div id="wmB"></div></div></div>

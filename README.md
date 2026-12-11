@@ -5,7 +5,7 @@ Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodcha
 
 ## What it does
 - **Trade**: Trending / New / Gainers pairs on Robinhood Chain (GeckoTerminal), search or paste a contract, candles 1m–1D, live trades, safety check (GoPlus), quick buy/sell with ETH, WETH or USDG routed by 0x.
-- **Perps**: perp markets for Robinhood Chain meme coins only, from Hyperliquid. A market is listed when it is pinned in `config.js` or when its ticker and price both match the Robinhood Chain spot pool. Funding, open interest, basis vs spot, candles and an isolated-margin liquidation estimate. Orders are placed on Hyperliquid; Corvel does not custody or route perp orders.
+- **Perps**: perp markets for Robinhood Chain meme coins only, from Lighter's Robinhood Chain instance (api.rh.lighter.xyz), the chain's official perps venue (USDG margin). A market is listed when it is pinned in `config.js` or when its ticker and price both match the Robinhood Chain spot pool. Funding, open interest, basis vs spot, candles and an isolated-margin liquidation estimate. Orders are placed on Lighter (robinhoodchain.lighter.xyz or Robinhood Wallet); Corvel does not custody or route perp orders.
 - **Stocks**: every official Robinhood Stock Token, read live from `https://api.robinhood.com/rhj/assets`, plus a copycat-ticker checker.
 - **Portfolio**: balances for tokens opened/traded on Corvel + trade history (stored in the browser), with post-quantum receipts.
 - **Quantum**:
@@ -21,6 +21,9 @@ Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodcha
   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
   Without it the tunnel key is derived from `ZEROX_API_KEY`. Changing it rotates the key; browsers pick up the new one automatically.
 
+## Logos
+Meme logos: GeckoTerminal first, DexScreener as fallback (cached in the browser). Stock Tokens: brand-coloured tiles with the company logo by ticker.
+
 ## config.js
 `walletConnectProjectId`, social links, quick-buy amounts, default slippage, optional official token, optional Robinhood Chain RPC (`rpc`), pinned perp markets (`perps`).
 
@@ -29,7 +32,7 @@ Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodcha
 - `/api/security?address=` — GoPlus safety summary
 - `/api/verify?address=` — is it an official Robinhood Stock Token
 - `/api/stocks` — official Stock Token list
-- `/api/perps?type=markets|candles` — Hyperliquid read-only proxy
+- `/api/perps?type=markets|candles` — Lighter (Robinhood Chain) read-only proxy
 - `/api/pq` — post-quantum tunnel (GET key, POST sealed request)
 - `/api/gt` — GeckoTerminal fallback proxy
 

@@ -38,13 +38,23 @@ const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 0 ? '+' : '') + (+v
 const cls = v => v >= 0 ? 'up' : 'dn';
 function ago(t) { const s = (Date.now() - new Date(t)) / 1000; if (!isFinite(s)) return '—'; if (s < 60) return Math.max(1, s | 0) + 's'; if (s < 3600) return (s / 60 | 0) + 'm'; if (s < 86400) return (s / 3600 | 0) + 'h'; if (s < 86400 * 60) return (s / 86400 | 0) + 'd'; return (s / 86400 / 30 | 0) + 'mo' }
 const shortA = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
-window.cvFb = el => { const r = (el.dataset.fb || '').split('|').filter(Boolean); if (!r.length) return el.remove(); el.dataset.fb = r.slice(1).join('|'); el.src = r[0] };
+window.cvFb = el => { const r = (el.dataset.fb || '').split('|').filter(Boolean); if (!r.length) { const sp = el.parentElement, a = sp && sp.dataset && sp.dataset.ad; el.remove(); if (a) dsWant(a, true); return } el.dataset.fb = r.slice(1).join('|'); el.src = r[0] };
+// DexScreener as a second logo source for Robinhood Chain tokens (cached in the browser).
+const DSL = (() => { try { return JSON.parse(localStorage.getItem('cv:dsl') || '{}') } catch { return {} } })(); const dsQ = new Set(); let dsT = 0;
+function dsWant(a, failed) { a = String(a || '').toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(a)) return; const v = DSL[a]; if (typeof v === 'number' && Date.now() - v < 36e5) return; if (typeof v === 'string' && !failed) return dsApply(a); if (failed && typeof v === 'string') { DSL[a] = Date.now(); return } dsQ.add(a); clearTimeout(dsT); dsT = setTimeout(dsRun, 250) }
+async function dsRun() { const L = [...dsQ].slice(0, 30); L.forEach(a => dsQ.delete(a)); if (!L.length) return; try { const r = await fetch('https://api.dexscreener.com/tokens/v1/robinhood/' + L.join(',')); const j = await r.json(); (Array.isArray(j) ? j : []).forEach(p => { const a = String(((p.baseToken || {}).address) || '').toLowerCase(), u = (p.info || {}).imageUrl; if (a && u && L.includes(a)) DSL[a] = u }) } catch {} L.forEach(a => { if (typeof DSL[a] !== 'string') DSL[a] = Date.now() }); try { localStorage.setItem('cv:dsl', JSON.stringify(DSL)) } catch {} L.forEach(dsApply); if (dsQ.size) dsT = setTimeout(dsRun, 300) }
+function dsApply(a) { const u = DSL[a]; if (typeof u !== 'string') return; document.querySelectorAll(`.tki[data-ad="${a}"]`).forEach(sp => { if (!sp.querySelector('img')) sp.insertAdjacentHTML('beforeend', `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`) }) }
+// Brand colours for Robinhood Stock Token tiles; anything not listed gets a stable colour from its ticker.
+const BRAND = { NVDA: '#76B900', TSLA: '#CC0000', AAPL: '#1D1D1F', MSFT: '#00A4EF', META: '#0467DF', AMZN: '#FF9900', GOOGL: '#4285F4', GOOG: '#4285F4', SPY: '#00843D', QQQ: '#1F4BD8', ANT: '#D97757', SPCX: '#0A0A0A', HOOD: '#CCFF00', CRM: '#00A1E0', V: '#1A1F71', MA: '#EB001B', JPM: '#1A3C6E', INTC: '#0071C5', AMD: '#1A1A1A', AVGO: '#CC092F', DELL: '#007DB8', CRWD: '#E01F27', WDAY: '#005CB9', PLTR: '#101113', COIN: '#0052FF', MSTR: '#E5512C', NFLX: '#E50914', DIS: '#113CCF', BABA: '#FF6A00', UBER: '#0A0A0A', ABNB: '#FF5A5F', SHOP: '#95BF47', SNOW: '#29B5E8', PYPL: '#003087', ORCL: '#C74634', IBM: '#0F62FE', CSCO: '#049FD9', ADBE: '#FA0F00', QCOM: '#3253DC', TSM: '#C4161C', MU: '#0B3D91', ARM: '#0091BD', SMCI: '#2E7D32', GE: '#3B73B9', KO: '#F40009', PEP: '#004B93', MCD: '#FFC72C', WMT: '#0071CE', COST: '#E31837', NKE: '#111111', SBUX: '#00704A', BA: '#0033A0', F: '#003478', GM: '#0170CE', RIVN: '#F2A900', GME: '#E2231A', AMC: '#E31E24', RBLX: '#1A1A1A', SNAP: '#FFFC00', PINS: '#E60023', SPOT: '#1DB954', CRWV: '#2741E7', IREN: '#00B2A9', MARA: '#0F1E3D', RIOT: '#1B3A6B', HOOD2: '#CCFF00', SOFI: '#00A9CE', AFRM: '#4A4AF4', RDDT: '#FF4500', DASH: '#FF3008', EA: '#FF4747', TEAM: '#0052CC', QBTS: '#008CD3', RGTI: '#1B1D3A', NU: '#820AD1', CBRS: '#F05A28', FUTU: '#0068FF', OPENAI: '#10A37F', SKHY: '#EA002C', GLD: '#FFC72C', SLV: '#A8A9AD', CIEN: '#00A0DF', ON: '#E87722', APLD: '#0057B8', RUN: '#FFB600', GLXY: '#111111', SATS: '#D71920', FICO: '#0B5394', SNDK: '#E30613', LUNR: '#1A1A1A', ASTS: '#1A1A1A', BMNR: '#1A3C6E', CRCL: '#3D6BFF', OKLO: '#1A1A1A', IONQ: '#3D2DC1', XOM: '#ED1B2F', CVX: '#0054A4', BAC: '#E31837', GS: '#6F9FD8', WFC: '#D71E28', C: '#056DAE', T: '#00A8E0', VZ: '#CD040B', LLY: '#D52B1E', UNH: '#002677', PFE: '#0093D0', MRNA: '#E31837', HD: '#F96302', LOW: '#004990', TGT: '#CC0000', ROKU: '#6F1AB1', ZM: '#2D8CFF', NET: '#F38020', DDOG: '#632CA6', MDB: '#00684A', ACHR: '#1A1A1A', JOBY: '#0B1F3A', TTWO: '#1A1A1A', MTSI: '#E30613', MXL: '#C8102E', TSEM: '#0066B3', VICR: '#E4002B', WULF: '#F7931A', CLSK: '#16A34A', USAR: '#1A3C6E', BE: '#6CB33E', SOXL: '#00A3E0', P: '#7C3AED' };
+const brandOf = t => { t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return BRAND[t] || `hsl(${hueOf(t)} 55% 38%)` };
+const isLight = c => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return 0.299 * r + 0.587 * g + 0.114 * b > 170 };
 const imgTag = (src, cls) => { const L = (Array.isArray(src) ? src : [src]).filter(Boolean); return L.length ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(L[0])}" data-fb="${esc(L.slice(1).join('|'))}" alt="" loading="lazy" onerror="cvFb(this)">` : '' };
 // Company logos for Robinhood Stock Tokens: ticker logo first, the company site icon for private names, Robinhood's token icon last.
 const SDOM = { SPCX: 'spacex.com', ANT: 'anthropic.com', CBRS: 'cerebras.ai', OPENAI: 'openai.com', XAI: 'x.ai', STRIPE: 'stripe.com', DBX: 'databricks.com' };
 const stockLogos = (ticker, rhLogo) => { const t = String(ticker || '').toUpperCase().replace(/[^A-Z0-9.]/g, ''); const L = []; if (SDOM[t]) L.push(`https://www.google.com/s2/favicons?domain=${SDOM[t]}&sz=128`); if (t) L.push(`https://financialmodelingprep.com/image-stock/${t}.png`); if (rhLogo) L.push(rhLogo); return L };
-const hueOf = s => { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.charCodeAt(0)) % 360; return h };
-const ic = (sym, img) => `<span class="tki" style="--h:${hueOf(sym)}">${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${imgTag(img)}</span>`;
+function hueOf(s) { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
+const ic = (sym, img, addr, bc) => { const a = String(addr || '').toLowerCase(), has = Array.isArray(img) ? img.length : !!img; let im = img; if (!has && typeof DSL[a] === 'string') im = DSL[a]; else if (!has && a) setTimeout(() => dsWant(a), 0);
+  return `<span class="tki${bc ? ' bt' + (isLight(bc) ? ' lt' : '') : ''}" style="--h:${hueOf(sym)}${bc ? ';--bc:' + bc : ''}"${a ? ` data-ad="${a}"` : ''}>${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${imgTag(im, bc && SDOM[String(sym).toUpperCase()] ? 'fav' : '')}</span>` };
 function toast(t, m, k) { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.innerHTML = `<b>${esc(t)}</b><span>${m || ''}</span>`; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6500) }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -82,7 +92,7 @@ function pools(r) {
     if (!ADDR.test(addr) || QUOTES.has(addr)) return;
     const ch = a.price_change_percentage || {}, tx = (a.transactions || {}).h24 || {};
     out.push({
-      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, logoOf(addr, t.image_url)) : logoOf(addr, t.image_url), dec: t.decimals,
+      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, logoOf(addr, t.image_url)) : logoOf(addr, t.image_url), bc: /robinhood token/i.test(t.name || '') ? brandOf(t.symbol) : '', dec: t.decimals,
       p: +(flip ? a.quote_token_price_usd : a.base_token_price_usd) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, fdv: +a.fdv_usd || 0, liq: +a.reserve_in_usd || 0,
       vol: +((a.volume_usd || {}).h24) || 0, c5: flip ? null : +ch.m5, c1: flip ? null : +ch.h1, c24: flip ? null : +ch.h24, buys: tx.buys || 0, sells: tx.sells || 0,
       created: a.pool_created_at, dex: ((rel.dex || {}).data || {}).id || '', pair: a.name || ''
@@ -262,12 +272,12 @@ async function homeLoad() {
     const L = uniq(pools(await gt('/networks/robinhood/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     window.__trend = L;
     if (!L.length) return;
-    $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
+    $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img, x.addr, x.bc)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
     ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.sym).slice(0, 3), img: x.img })), 'm');
     const items = L.map(x => `<span>${imgTag(x.img, 'ti')}<b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     window.__ciDone && window.__ciDone();
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
-    const h = L[0]; $('hcard').href = '/trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
+    const h = L[0]; $('hcard').href = '/trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img, h.addr, h.bc).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
     homeBars = await ohlcv(h.pool, h.addr, '15m'); drawCandles($('hc'), homeBars, { vol: false });
     gt('/networks/robinhood/new_pools?' + INC + '&page=1', 30000).then(r => { $('sNew').textContent = pools(r).filter(x => Date.now() - new Date(x.created) < 3600e3).length + (pools(r).length >= 20 ? '+' : '') }).catch(() => {});
     rpc('eth_gasPrice', []).then(g => $('sGas').textContent = (parseInt(g, 16) / 1e9).toFixed(3) + ' gwei').catch(() => {});
@@ -330,7 +340,7 @@ function listR() {
   if (!S.rows.length) { $('lst').innerHTML = '<div class="emp">Nothing here right now.</div>'; return }
   $('lst').innerHTML = S.rows.map(x => {
     const age = x.created ? ago(x.created) : '', fresh = x.created && Date.now() - new Date(x.created) < 864e5;
-    return `<div class="lr" data-a="${x.addr}" ${S.tok && S.tok.addr === x.addr ? 'aria-current="true"' : ''}>${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}${x.pinned ? '<span class="pill ok">Official</span>' : fresh ? '<span class="pill new">New</span>' : ''}</b><small>${x.mc ? 'MC ' + cmp(x.mc) + ' · ' : ''}${x.liq ? 'Liq ' + cmp(x.liq) : ''}${age ? ' · ' + age : ''}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24 || 0)}">${x.c24 == null ? '' : pct(x.c24)}</span></span></div>`;
+    return `<div class="lr" data-a="${x.addr}" ${S.tok && S.tok.addr === x.addr ? 'aria-current="true"' : ''}>${ic(x.sym, x.img, x.addr, x.bc)}<span style="min-width:0"><b>${esc(x.sym)}${x.pinned ? '<span class="pill ok">Official</span>' : fresh ? '<span class="pill new">New</span>' : ''}</b><small>${x.mc ? 'MC ' + cmp(x.mc) + ' · ' : ''}${x.liq ? 'Liq ' + cmp(x.liq) : ''}${age ? ' · ' + age : ''}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24 || 0)}">${x.c24 == null ? '' : pct(x.c24)}</span></span></div>`;
   }).join('');
 }
 async function search() {
@@ -358,7 +368,7 @@ async function openToken(addr) {
   try {
     let L = []; try { L = pools(await gt(`/networks/robinhood/tokens/${addr}/pools?${INC}&page=1`, 30000)).filter(x => x.addr === addr).sort((a, b) => b.liq - a.liq) } catch (e) { if (!/404/.test(e.message || '')) throw e }
     if (!L.length) { const f = await freshPool(addr); if (!f) throw new Error('No Robinhood Chain pool found for this token yet.'); L = [f] }
-    const p = L[0]; clearTimeout(S.pendT); if (p.pending && S.tok !== undefined) S.pendT = setTimeout(() => { if (S.tok && S.tok.addr === addr && VIEW === 'trade') openToken(addr) }, 45000); S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
+    const p = L[0]; clearTimeout(S.pendT); if (p.pending && S.tok !== undefined) S.pendT = setTimeout(() => { if (S.tok && S.tok.addr === addr && VIEW === 'trade') openToken(addr) }, 45000); S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, bc: p.bc, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
     S.bars = []; S.trades = []; S.sec = null; S.q = null; $('amt').value = ''; $('qt').hidden = true;
     headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh();
     document.title = `${S.tok.sym} ${px(p.p)} · Corvel`;
@@ -368,7 +378,7 @@ async function openToken(addr) {
 async function poolRefresh() { try { const L = pools(await gt(`/networks/robinhood/pools/${S.pool.pool}?${INC}`, 15000)); const p = L.find(x => x.addr === S.tok.addr); if (p) { S.pool = Object.assign(S.pool, p); headR() } } catch {} }
 function headR() {
   const p = S.pool, t = S.tok, ch = p.c24;
-  $('th').innerHTML = `<div class="tid">${ic(t.sym, t.img)}<div style="min-width:0"><b>${esc(t.sym)}</b><small>${esc(t.name)}</small><div class="ca">${shortA(t.addr)} <button data-cp="${t.addr}">Copy</button><a href="${EXP}/token/${t.addr}" target="_blank" rel="noopener">Explorer</a><a href="https://www.geckoterminal.com/robinhood/pools/${p.pool}" target="_blank" rel="noopener">GeckoTerminal</a></div></div></div>
+  $('th').innerHTML = `<div class="tid">${ic(t.sym, t.img, t.addr, t.bc)}<div style="min-width:0"><b>${esc(t.sym)}</b><small>${esc(t.name)}</small><div class="ca">${shortA(t.addr)} <button data-cp="${t.addr}">Copy</button><a href="${EXP}/token/${t.addr}" target="_blank" rel="noopener">Explorer</a><a href="https://www.geckoterminal.com/robinhood/pools/${p.pool}" target="_blank" rel="noopener">GeckoTerminal</a></div></div></div>
    <div class="kv big"><span>Price</span><b>${px(p.p)}</b></div><div class="kv"><span>24h</span><b class="${cls(ch || 0)}">${pct(ch)}</b></div><div class="kv"><span>Market cap</span><b>${cmp(p.mc)}</b></div><div class="kv"><span>Liquidity</span><b>${cmp(p.liq)}</b></div><div class="kv"><span>24h volume</span><b>${cmp(p.vol)}</b></div><div class="kv"><span>Buys / sells</span><b><span class="up">${num(p.buys)}</span> / <span class="dn">${num(p.sells)}</span></b></div><div class="kv"><span>Pair age</span><b>${p.created ? ago(p.created) : '—'}</b></div>`;
 }
 async function loadBars(soft) { const p = S.pool, tf = S.tf; if (!soft) { S.bars = []; drawT() } if (p.pending) { drawCandles($('tcv'), [], { empty: 'New pool. The chart shows up once it is indexed, usually within a few minutes.' }); return } try { const b = await ohlcv(p.pool, S.tok.addr, tf); if (p !== S.pool || tf !== S.tf) return; S.bars = b; drawT(); legend() } catch (e) { if (!soft) drawCandles($('tcv'), [], { empty: e.message }) } }
@@ -499,12 +509,12 @@ function stkList() {
 }
 const stkBy = a => STK.find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
 const stkLike = sym => { const t = tkN(sym); return t ? STK.find(x => tkN(x.s) === t || 'X' + tkN(x.s) === t || tkN(x.s) + 'X' === t) : null };
-const stIc = x => `<span class="tki sl">${esc(tkN(x.s).slice(0, 4))}${imgTag(stockLogos(x.s, x.logo))}</span>`;
+const stIc = x => { const bc = brandOf(x.s); return `<span class="tki sl bt${isLight(bc) ? ' lt' : ''}" style="--bc:${bc}">${esc(tkN(x.s).slice(0, 4))}${imgTag(stockLogos(x.s, x.logo), SDOM[tkN(x.s)] ? 'fav' : '')}</span>` };
 const FEAT = ['NVDA', 'TSLA', 'AAPL', 'MSFT', 'META', 'AMZN', 'GOOGL', 'SPY', 'QQQ', 'ANT', 'SPCX', 'HOOD'];
 async function stHome() {
   await stkList(); if (!STK.length) { $('hStk').innerHTML = '<div class="emp">Stock list is loading slowly.</div>'; return }
   const L = FEAT.map(t => STK.find(x => tkN(x.s) === t)).filter(Boolean); STK.forEach(x => { if (L.length < 12 && !L.includes(x)) L.push(x) });
-  if (window.ORB) ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.s).slice(0, 3), img: stockLogos(x.s, x.logo), st: 1 })), 's');
+  if (window.ORB) ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.s).slice(0, 3), img: stockLogos(x.s, x.logo), st: 1, bc: brandOf(x.s), fav: !!SDOM[tkN(x.s)] })), 's');
   $('hStk').innerHTML = L.slice(0, 12).map(x => `<a class="stc" href="/trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('');
 }
 async function stLoad(L) {
@@ -519,7 +529,8 @@ async function stR() {
   await stkList(); if (!STK.length) { $('stT').innerHTML = '<div class="emp">The official list is unavailable right now. Try again in a minute.</div>'; return }
   const L = STK.filter(x => !stQ || x.s.toLowerCase().includes(stQ) || x.n.toLowerCase().includes(stQ)).slice(0, 60);
   $('stN').textContent = STK.length + ' tokens' + (stQ ? ' · ' + L.length + ' shown' : '');
-  const draw = () => { $('stT').innerHTML = L.length ? '<table><thead><tr><th>Stock</th><th>Price</th><th>24h volume</th><th>Contract</th><th></th></tr></thead><tbody>' + L.map(x => { const d = STX.d[x.addr.toLowerCase()] || {}; return `<tr><td><span class="nm">${stIc(x)}<span><b>${esc(x.s)}</b> <span class="pill ok">Official</span><small>${esc(x.n)}</small></span></span></td><td class="n">${d.p ? px(d.p) : '—'}</td><td class="n">${d.vol ? cmp(d.vol) : '—'}</td><td class="n mu">${shortA(x.addr)} <a class="lnk" href="${EXP}/token/${x.addr}" target="_blank" rel="noopener">Explorer</a></td><td><a class="sb" href="/trade/${x.addr.toLowerCase()}">Trade</a></td></tr>` }).join('') + '</tbody></table>' : '<div class="emp">No stock matches that search.</div>' };
+  if ($('stC')) $('stC').textContent = STK.length;
+  const draw = () => { $('stT').innerHTML = L.length ? L.map(x => { const d = STX.d[x.addr.toLowerCase()] || {}; return `<a class="skc" style="--bc:${brandOf(x.s)}" href="/trade/${x.addr.toLowerCase()}">${stIc(x)}<span style="min-width:0"><b>${esc(x.s)} <span class="pill ok">Official</span></b><small>${esc(x.n)}</small></span><span class="r">${d.p ? px(d.p) : '—'}<small>${d.vol ? cmp(d.vol) + ' vol' : ''}</small></span><span class="ft2"><span>${shortA(x.addr)}</span><span>Trade →</span></span></a>` }).join('') : '<div class="emp">No stock matches that search.</div>' };
   draw(); await stLoad(L); draw();
 }
 $('vfF').onsubmit = async e => {
@@ -546,8 +557,8 @@ async function pfLoad() {
     if (own.length) { const r = await gt('/networks/robinhood/tokens/multi/' + own.map(x => x.a).join(','), 30000); (r.data || []).forEach(t => { const x = t.attributes || {}; info[String(x.address).toLowerCase()] = x }) }
     const rows = [{ sym: 'ETH', name: 'Ether', img: '/tok/ETH.png', amt: eth, p: ETHUSD, a: null }].concat(own.map(x => { const t = info[x.a] || {}; const d = t.decimals != null ? +t.decimals : 18; return { sym: t.symbol || shortA(x.a), name: t.name || '', img: logoOf(x.a, t.image_url), amt: +fromUnits(x.raw, d), p: +t.price_usd || 0, a: x.a } }));
     rows.forEach(r => r.v = r.amt * r.p); rows.sort((x, y) => y.v - x.v); const tot = rows.reduce((s, r) => s + r.v, 0);
-    $('pfT').textContent = cmp(tot).replace(/\.0K/, 'K'); $('pfN').textContent = rows.length + (rows.length === 1 ? ' token' : ' tokens');
-    $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" href="/trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
+    $('pfT').textContent = cmp(tot).replace(/\.0K/, 'K'); if ($('pfBar')) $('pfBar').innerHTML = tot ? rows.filter(r => r.v / tot > .01).map(r => `<i style="width:${(r.v / tot * 100).toFixed(1)}%;background:hsl(${hueOf(r.sym)} 70% 55%)" title="${esc(r.sym)}"></i>`).join('') : ''; $('pfN').textContent = rows.length + (rows.length === 1 ? ' token' : ' tokens');
+    $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img, r.a)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" href="/trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
   } catch (e) { $('pfH').innerHTML = `<div class="emp">${esc(e.message || 'Could not load balances.')}</div>` }
 }
 window.connect = connect;
@@ -557,7 +568,7 @@ window.connect = connect;
 window.ORB = (() => {
   const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 480, vis = true, last = 0, EL = []; window.__rx = 62; window.__ry = 0;
-  const face = (x, b) => `<span class="cf${b ? ' b' : ''}${x.st ? ' st' : ''}">${esc(x.t)}${imgTag(x.img)}</span>`;
+  const face = (x, b) => `<span class="cf${b ? ' b' : ''}${x.st ? ' st' + (isLight(x.bc) ? ' lt' : '') : ''}"${x.bc ? ` style="--bc:${x.bc}"` : ''}>${esc(x.t)}${imgTag(x.img, x.fav ? 'fav' : '')}</span>`;
   const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}"><span class="coin" style="animation-delay:-${(i * .53).toFixed(2)}s;animation-duration:${(4.2 + (i % 3) * .7).toFixed(1)}s">${[-1.5, -.5, .5, 1.5].map(z => `<i class="ce" style="transform:translateZ(${z}px)"></i>`).join('')}${face(x)}${face(x, 1)}</span></span>`).join(''); EL = [...sats.children]; frame(last) };
   new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {
