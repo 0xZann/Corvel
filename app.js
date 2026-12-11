@@ -10,10 +10,13 @@ const EXP = CHAIN.exp;
 const WETH = '0x0bd7d308f8e1639fab988df18a8011f41eacad73', USDG = '0x5fc5360d0400a0fd4f2af552add042d716f1d168', ZERO = '0x0000000000000000000000000000000000000000';
 const PAY = [
   { sym: 'ETH', img: '/tok/ETH.png', name: 'Ether', addr: NATIVE, dec: 18, q: null, usd: 'eth' },
-  { sym: 'USDG', img: 'https://coin-images.coingecko.com/coins/images/51281/large/GDN_USDG_Token_200x200.png', name: 'Global Dollar', addr: USDG, dec: 6, q: [5, 10, 50, 100], usd: 1 },
+  { sym: 'USDG', img: '/tok/USDG.png', name: 'Global Dollar', addr: USDG, dec: 6, q: [5, 10, 50, 100], usd: 1 },
   { sym: 'WETH', img: '/tok/WETH.png', name: 'Wrapped Ether', addr: WETH, dec: 18, q: null, usd: 'eth' },
 ];
 const QUOTES = new Set([WETH, USDG, ZERO]);
+// Local logos for the base assets; everything else uses the token's own image, then a generated badge.
+const LOGO = { [WETH]: '/tok/WETH.png', [USDG]: '/tok/USDG.png', [ZERO]: '/tok/ETH.png', [NATIVE.toLowerCase()]: '/tok/ETH.png' };
+const logoOf = (addr, url) => LOGO[String(addr || '').toLowerCase()] || (url && !/missing/.test(url) ? url : '');
 const RPC = CFG.rpc || 'https://rpc.mainnet.chain.robinhood.com';
 const GT = 'https://api.geckoterminal.com/api/v2';
 const ARW = '<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
@@ -35,7 +38,8 @@ const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 0 ? '+' : '') + (+v
 const cls = v => v >= 0 ? 'up' : 'dn';
 function ago(t) { const s = (Date.now() - new Date(t)) / 1000; if (!isFinite(s)) return '—'; if (s < 60) return Math.max(1, s | 0) + 's'; if (s < 3600) return (s / 60 | 0) + 'm'; if (s < 86400) return (s / 3600 | 0) + 'h'; if (s < 86400 * 60) return (s / 86400 | 0) + 'd'; return (s / 86400 / 30 | 0) + 'mo' }
 const shortA = a => a ? a.slice(0, 6) + '…' + a.slice(-4) : '';
-const ic = (sym, img) => `<span class="tki">${esc(String(sym || '?').slice(0, 3).toUpperCase())}${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+const hueOf = s => { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.charCodeAt(0)) % 360; return h };
+const ic = (sym, img) => `<span class="tki" style="--h:${hueOf(sym)}">${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 function toast(t, m, k) { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.innerHTML = `<b>${esc(t)}</b><span>${m || ''}</span>`; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6500) }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -73,7 +77,7 @@ function pools(r) {
     if (!ADDR.test(addr) || QUOTES.has(addr)) return;
     const ch = a.price_change_percentage || {}, tx = (a.transactions || {}).h24 || {};
     out.push({
-      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: t.image_url && !/missing/.test(t.image_url) ? t.image_url : '', dec: t.decimals,
+      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: logoOf(addr, t.image_url), dec: t.decimals,
       p: +(flip ? a.quote_token_price_usd : a.base_token_price_usd) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, fdv: +a.fdv_usd || 0, liq: +a.reserve_in_usd || 0,
       vol: +((a.volume_usd || {}).h24) || 0, c5: flip ? null : +ch.m5, c1: flip ? null : +ch.h1, c24: flip ? null : +ch.h24, buys: tx.buys || 0, sells: tx.sells || 0,
       created: a.pool_created_at, dex: ((rel.dex || {}).data || {}).id || '', pair: a.name || ''
@@ -151,7 +155,7 @@ $('wmB').onclick = e => { const b = e.target.closest('[data-wi]'); if (b) { cons
 async function toChain(pv) {
   const id = await pv.request({ method: 'eth_chainId' }).catch(() => null); if (id && parseInt(id, 16) === CHAIN.id) return;
   try { await pv.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: CHAIN.hex }] }) }
-  catch (e) { if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ''))) await pv.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN.hex, chainName: CHAIN.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://rpc.mainnet.chain.robinhood.com'], blockExplorerUrls: [EXP] }] }); else throw e }
+  catch (e) { if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ''))) await pv.request({ method: 'wallet_addEthereumChain', params: [{ chainId: CHAIN.hex, chainName: CHAIN.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: ['https://rpc.mainnet.chain.robinhood.com'], blockExplorerUrls: [EXP], iconUrls: [location.origin + '/tok/RH.png'] }] }); else throw e }
 }
 async function waitTx(h) { for (let i = 0; i < 90; i++) { await sleep(1500); const r = await rpc('eth_getTransactionReceipt', [h]).catch(() => null); if (r) return r } throw new Error('Still pending. Check it on the explorer.') }
 
@@ -239,7 +243,7 @@ async function homeLoad() {
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
     ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.sym).slice(0, 3), img: x.img })), 'm');
-    const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
+    const items = L.map(x => `<span>${x.img ? `<img class="ti" src="${esc(x.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     window.__ciDone && window.__ciDone();
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
     const h = L[0]; $('hcard').href = '/trade/' + h.addr; $('hIc').outerHTML = ic(h.sym, h.img).replace('class="tki"', 'class="tki" id="hIc"'); $('hSym').textContent = h.sym; $('hPx').textContent = px(h.p); $('hCh').textContent = pct(h.c24); $('hCh').className = 'n ' + cls(h.c24);
@@ -519,7 +523,7 @@ async function pfLoad() {
     const eth = +fromUnits(await ethBal(wallet), 18), bals = await Promise.all(addrs.map(a => erc20Bal(a, wallet).catch(() => 0n)));
     const own = addrs.map((a, i) => ({ a, raw: bals[i] })).filter(x => x.raw > 0n); let info = {};
     if (own.length) { const r = await gt('/networks/robinhood/tokens/multi/' + own.map(x => x.a).join(','), 30000); (r.data || []).forEach(t => { const x = t.attributes || {}; info[String(x.address).toLowerCase()] = x }) }
-    const rows = [{ sym: 'ETH', name: 'Ether', img: '', amt: eth, p: ETHUSD, a: null }].concat(own.map(x => { const t = info[x.a] || {}; const d = t.decimals != null ? +t.decimals : 18; return { sym: t.symbol || shortA(x.a), name: t.name || '', img: t.image_url && !/missing/.test(t.image_url) ? t.image_url : '', amt: +fromUnits(x.raw, d), p: +t.price_usd || 0, a: x.a } }));
+    const rows = [{ sym: 'ETH', name: 'Ether', img: '/tok/ETH.png', amt: eth, p: ETHUSD, a: null }].concat(own.map(x => { const t = info[x.a] || {}; const d = t.decimals != null ? +t.decimals : 18; return { sym: t.symbol || shortA(x.a), name: t.name || '', img: logoOf(x.a, t.image_url), amt: +fromUnits(x.raw, d), p: +t.price_usd || 0, a: x.a } }));
     rows.forEach(r => r.v = r.amt * r.p); rows.sort((x, y) => y.v - x.v); const tot = rows.reduce((s, r) => s + r.v, 0);
     $('pfT').textContent = cmp(tot).replace(/\.0K/, 'K'); $('pfN').textContent = rows.length + (rows.length === 1 ? ' token' : ' tokens');
     $('pfH').innerHTML = '<table><thead><tr><th>Token</th><th>Amount</th><th>Price</th><th>Value</th><th></th></tr></thead><tbody>' + rows.map(r => `<tr><td><span class="nm">${ic(r.sym, r.img)}<span><b>${esc(r.sym)}</b><small>${esc(r.name)}</small></span></span></td><td class="n">${num(r.amt)}</td><td class="n">${px(r.p)}</td><td class="n">${r.v ? '$' + r.v.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '—'}</td><td>${r.a ? `<a class="sb" href="/trade/${r.a}">Trade</a>` : ''}</td></tr>`).join('') + '</tbody></table>';
