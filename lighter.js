@@ -38,6 +38,8 @@ window.LX = (() => {
     })().catch(e => { L.signer = null; throw e });
     return L.signer;
   }
+  // The official web-wasm exports return a bound function; calling it runs the signer and resolves the result (see lighter-go web-wasm/sdk.html).
+  const W = async (f, ...a) => { let r = await window[f](...a); if (typeof r === 'function') r = await r(); return r };
   const chk = r => { if (!r || r.error) throw new Error((r && r.error) || 'Signer error'); return r };
   const store = () => wallet ? ls.get('lx:' + wallet.toLowerCase(), null) : null;
   async function nonce() { const j = await get(`/nextNonce?account_index=${L.acct}&api_key_index=${KEY_IDX}`); return j.code === 200 ? +j.nonce : 0 }
@@ -73,7 +75,7 @@ window.LX = (() => {
     if (L.client === L.acct) return;
     await loadSigner();
     const n = await nonce();
-    chk(await window._createClientByPrv(L.key.prv, CID, L.acct, n, KEY_IDX));
+    chk(await W('_createClientByPrv', L.key.prv, CID, L.acct, n, KEY_IDX));
     L.client = L.acct;
   }
 
@@ -101,7 +103,7 @@ window.LX = (() => {
     try {
       await loadSigner();
       const seed = hex(crypto.getRandomValues(new Uint8Array(32))), n = await nonce();
-      const c = chk(await window._createClient(seed, CID, L.acct, n, KEY_IDX));
+      const c = chk(await W('_createClient', seed, CID, L.acct, n, KEY_IDX));
       L.busy = 'Sign the message in your wallet…'; render();
       const pk = String(c.pk || '').replace(/^0x/, '');
       if (!/^[0-9a-fA-F]{80}$/.test(pk) || !c.prv) throw new Error('Signer reply was incomplete (' + Object.keys(c || {}).join(',') + '). Reload and try again.');
@@ -109,7 +111,7 @@ window.LX = (() => {
       const h10 = v => '0x' + BigInt(v).toString(16).padStart(16, '0');
       const body = typeof c.body === 'string' && c.body ? c.body : `Register Lighter Account\n\npubkey: 0x${pk.toLowerCase()}\nnonce: ${h10(n)}\naccount index: ${h10(L.acct)}\napi key index: ${h10(KEY_IDX)}\nOnly sign this message for a trusted client!`;
       const sig = await l1Sign(pv, body);
-      const t = chk(await window._signChangePubKey(L.acct, sig, n, KEY_IDX));
+      const t = chk(await W('_signChangePubKey', L.acct, sig, n, KEY_IDX));
       L.busy = 'Registering your trading key…'; render();
       await send(TX.CHANGE_PUBKEY, t.txInfo);
       L.key = { acct: L.acct, prv: c.prv, pk }; ls.set('lx:' + wallet.toLowerCase(), L.key); L.client = L.acct;
@@ -143,7 +145,7 @@ window.LX = (() => {
     L.busy = 'Signing the withdrawal…'; render();
     try {
       await client(); const n = await nonce();
-      const t = chk(await window._signWithdraw(L.acct, USDG_ASSET, PERPS_ROUTE, raw.toString(), n));
+      const t = chk(await W('_signWithdraw', L.acct, USDG_ASSET, PERPS_ROUTE, raw.toString(), n));
       await send(TX.WITHDRAW, t.txInfo);
       toast('Withdrawal requested', 'Lighter settles it on Robinhood Chain, then a Claim button shows up here.', 'g');
     } catch (e) { toast('Withdrawal not sent', esc(errMsg(e)), 'r') }
@@ -162,7 +164,7 @@ window.LX = (() => {
   async function placeMarket(m, isAsk, baseRaw, reduce) {
     await client(); let n = await nonce();
     const worst = m.mark * (isAsk ? 1 - SLIP : 1 + SLIP), price = scale(worst, m.pd);
-    const t = chk(await window._signCreateOrder(L.acct, m.id, Date.now(), baseRaw.toString(), price.toString(), isAsk ? 1 : 0, 1, 0, reduce ? 1 : 0, '0', 0, n));
+    const t = chk(await W('_signCreateOrder', L.acct, m.id, Date.now(), baseRaw.toString(), price.toString(), isAsk ? 1 : 0, 1, 0, reduce ? 1 : 0, '0', 0, n));
     return send(TX.CREATE_ORDER, t.txInfo);
   }
   async function open(m, side, usd, lev) {
@@ -178,7 +180,7 @@ window.LX = (() => {
     try {
       await client();
       const want = Math.floor(10000 / lev), cur = ls.get(`lxlev:${L.acct}:${m.id}`, 0);
-      if (cur !== want) { const n = await nonce(); const t = chk(await window._signUpdateLeverage(L.acct, m.id, want, 0, n)); await send(TX.UPDATE_LEVERAGE, t.txInfo); ls.set(`lxlev:${L.acct}:${m.id}`, want); await sleep(400) }
+      if (cur !== want) { const n = await nonce(); const t = chk(await W('_signUpdateLeverage', L.acct, m.id, want, 0, n)); await send(TX.UPDATE_LEVERAGE, t.txInfo); ls.set(`lxlev:${L.acct}:${m.id}`, want); await sleep(400) }
       await placeMarket(m, side === 'short', base, false);
       toast('Order sent', `${side === 'long' ? 'Long' : 'Short'} ${esc(m.coin)} $${num(usd)} at ${lev}x.`, 'g');
     } catch (e) { toast('Order not placed', esc(errMsg(e)), 'r') }
