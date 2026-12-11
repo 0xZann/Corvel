@@ -373,10 +373,10 @@ async function openToken(addr) {
     if (!L.length) { const f = await freshPool(addr); if (!f) throw new Error('No Robinhood Chain pool found for this token yet.'); L = [f] }
     const p = L[0]; clearTimeout(S.pendT); if (p.pending && S.tok !== undefined) S.pendT = setTimeout(() => { if (S.tok && S.tok.addr === addr && VIEW === 'trade') openToken(addr) }, 45000); S.pool = p; S.tok = { addr, sym: p.sym, name: p.name, img: p.img, bc: p.bc, dec: p.dec != null ? +p.dec : await decimalsOf(addr) };
     S.bars = []; S.trades = []; S.sec = null; S.q = null; $('amt').value = ''; $('qt').hidden = true;
-    headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh();
+    headR(); listR(); setSide(S.side); loadBars(); loadTrades(); loadSafety(); balRefresh(); if (window.AI) AI.token(S.tok);
     document.title = `${S.tok.sym} ${px(p.p)} · Corvel`;
     const held = ls.get('held', []); if (!held.includes(addr)) { held.unshift(addr); ls.set('held', held.slice(0, 40)) }
-  } catch (e) { S.tok = null; S.pool = null; $('th').innerHTML = `<div class="emp" style="width:100%;cursor:pointer" id="thR">${esc(/fetch|network|load failed/i.test(e.message || '') ? 'Could not reach market data. Tap to retry.' : (e.message || 'Could not open this token.'))}</div>`; const R = $('thR'); if (R) R.onclick = () => openToken(addr); setSide(S.side) }
+  } catch (e) { S.tok = null; S.pool = null; if (window.AI) AI.token(null); $('th').innerHTML = `<div class="emp" style="width:100%;cursor:pointer" id="thR">${esc(/fetch|network|load failed/i.test(e.message || '') ? 'Could not reach market data. Tap to retry.' : (e.message || 'Could not open this token.'))}</div>`; const R = $('thR'); if (R) R.onclick = () => openToken(addr); setSide(S.side) }
 }
 async function poolRefresh() { try { const L = pools(await gt(`/networks/robinhood/pools/${S.pool.pool}?${INC}`, 15000)); const p = L.find(x => x.addr === S.tok.addr); if (p) { S.pool = Object.assign(S.pool, p); headR() } } catch {} }
 function headR() {

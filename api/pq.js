@@ -7,7 +7,7 @@
 //   ML-KEM secret. Set PQ_KEM_SEED (64 hex chars) in Vercel; without it the key is derived from
 //   ZEROX_API_KEY so the tunnel still works out of the box.
 const crypto = require('crypto');
-const ROUTES = { swap: require('./swap.js'), security: require('./security.js'), verify: require('./verify.js'), stocks: require('./stocks.js'), perps: require('./perps.js') };
+const ROUTES = { swap: require('./swap.js'), security: require('./security.js'), verify: require('./verify.js'), stocks: require('./stocks.js'), perps: require('./perps.js'), ai: require('./ai.js') };
 const INFO = Buffer.from('corvel/pq-tunnel/v1');
 let K = null;
 
@@ -28,11 +28,11 @@ function aead(key, iv, aad, data, enc) {
   const d = crypto.createDecipheriv('aes-256-gcm', key, iv); d.setAAD(aad); d.setAuthTag(data.subarray(data.length - 16));
   return Buffer.concat([d.update(data.subarray(0, data.length - 16)), d.final()]);
 }
-function run(handler, query) {
+function run(handler, query, headers) {
   return new Promise((resolve, reject) => {
     const res = { _s: 200, _h: {}, setHeader(k, v) { this._h[k.toLowerCase()] = v }, status(s) { this._s = s; return this },
       json(b) { resolve({ status: this._s, body: b }) }, send(b) { let j; try { j = JSON.parse(b) } catch { j = { raw: String(b) } } resolve({ status: this._s, body: j }) } };
-    Promise.resolve(handler({ method: 'GET', query }, res)).catch(reject);
+    Promise.resolve(handler({ method: 'GET', query, headers: headers || {} }, res)).catch(reject);
   });
 }
 
@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
     if (!msg || Math.abs(Date.now() - (+msg.ts || 0)) > 120e3) return res.status(400).json({ error: 'Stale request.' });
     const h = ROUTES[msg.route]; if (!h) return res.status(404).json({ error: 'Unknown route.' });
     const q = {}; for (const [kk, v] of Object.entries(msg.query || {})) if (typeof v === 'string' && v.length < 200) q[kk] = v;
-    const out = await run(h, q);
+    const out = await run(h, q, { 'x-forwarded-for': (req.headers || {})['x-forwarded-for'] || '', 'x-real-ip': (req.headers || {})['x-real-ip'] || '' });
     const riv = crypto.randomBytes(12);
     const enc = aead(key, riv, Buffer.from('res:' + k.kid), Buffer.from(JSON.stringify({ status: out.status, body: out.body, ts: Date.now() })), true);
     return res.status(200).json({ iv: riv.toString('base64'), data: enc.toString('base64') });

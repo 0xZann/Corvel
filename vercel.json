@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/ai.js": { "maxDuration": 30 },
+    "api/pq.js": { "maxDuration": 30 }
+  },
   "rewrites": [
     { "source": "/((?!api/)[^.]*)", "destination": "/index.html" }
   ]

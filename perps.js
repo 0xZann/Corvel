@@ -125,5 +125,7 @@ window.PERPS = (() => {
     try { await load(); listR(); sparks(); const c = arg || (P.sel && P.sel.coin) || (P.mk[0] && P.mk[0].coin); if (c) open(c) }
     catch (e) { $('ppL').innerHTML = `<div class="emp">${esc(e.message || 'Perp data is unavailable right now.')}</div>` }
   }
-  return { route, load, count: () => P.mk.length, market: id => P.mk.find(x => x.id === id), goUI };
+  function prefill(o) { if (o.side) P.side = o.side; if (o.size > 0) P.size = Math.round(o.size * 100) / 100; if (o.lev > 0) P.lev = Math.round(o.lev); if (P.sel) { detailR(); setTimeout(() => $('ppD').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) } }
+  const find = sym => { const t = String(sym || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return P.mk.find(m => m.coin.toUpperCase() === t || m.coin.toUpperCase() === '1000' + t || (m.spot && tkN(m.spot.sym) === t)) };
+  return { route, load, count: () => P.mk.length, market: id => P.mk.find(x => x.id === id), goUI, prefill, find };
 })();
