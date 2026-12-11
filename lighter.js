@@ -84,15 +84,15 @@ window.LX = (() => {
   async function l1Sign(pv, body) {
     if (!body) throw new Error('Signer returned an empty message. Reload the page and try again.');
     const R = await recover(), me = wallet.toLowerCase();
-    const tries = [body, '0x' + hex(new TextEncoder().encode(body))];
+    const tries = ['0x' + hex(new TextEncoder().encode(body)), body]; let last = null; // hex is the EIP-191 standard form; some wallets can't parse raw multi-line text
     for (let i = 0; i < tries.length; i++) {
-      let sig = await pv.request({ method: 'personal_sign', params: [tries[i], wallet] });
+      let sig; try { sig = await pv.request({ method: 'personal_sign', params: [tries[i], wallet] }) } catch (e) { if (e && e.code === 4001) throw e; last = e; continue }
       sig = String(sig || ''); if (!/^0x[0-9a-fA-F]{130}$/.test(sig)) continue;
       let who = ''; try { who = R.recoverPersonal(body, sig).toLowerCase() } catch {}
       if (who === me) return sig;
       if (i === 0) { L.busy = 'Your wallet signed it in another format. Sign once more…'; render() }
     }
-    throw new Error("Your wallet didn't sign Lighter's message correctly. Try again, or use another wallet app.");
+    throw new Error("Your wallet couldn't sign Lighter's message" + (last && last.message ? ' (' + String(last.message).slice(0, 80) + ')' : '') + '. Try another wallet app.');
   }
   async function enable() {
     if (!wallet) return connect(); if (L.acct == null) return toast('Deposit first', 'Your Lighter account is created by your first USDG deposit.', 'r');
