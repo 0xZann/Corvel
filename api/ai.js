@@ -35,9 +35,9 @@ async function gemini(system, user, schema, maxTokens) {
     const call = t => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY() }, body: body(t), signal: AbortSignal.timeout(20000) });
     r = await call(true); used = m;
     if (r.status === 400 && /thinking/i.test(await why(r))) r = await call(false);
-    if (r.status !== 404) break;
+    if (![404, 500, 503].includes(r.status)) break; // missing or overloaded: try the next Flash-Lite model
   }
-  if (r.status === 429) throw Object.assign(new Error('busy'), { status: 429 });
+  if (r.status === 429 || r.status === 503) throw Object.assign(new Error('busy'), { status: 429 });
   if (!r.ok) throw Object.assign(new Error('Gemini ' + r.status + (await why(r) ? ': ' + await why(r) : '')), { status: r.status, detail: true });
   gemini.model = used;
   const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts || [];
