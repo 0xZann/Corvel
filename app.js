@@ -135,7 +135,7 @@ async function wcLoad() {
   const N = M.networks || M; const RH = N.robinhood || { id: CHAIN.id, caipNetworkId: 'eip155:' + CHAIN.id, chainNamespace: 'eip155', name: CHAIN.name, nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [RPC] } }, blockExplorers: { default: { name: 'Blockscout', url: EXP } } }; const nets = [RH, N.mainnet].filter(Boolean);
   return M.createAppKit({ adapters: [new M.WagmiAdapter({ projectId: CFG.walletConnectProjectId, networks: nets })], networks: nets, projectId: CFG.walletConnectProjectId,
     metadata: { name: 'Corvel', description: 'Meme coin terminal on Robinhood Chain', url: location.origin, icons: [location.origin + '/icon.png'] },
-    features: { analytics: false, email: false, socials: false, swaps: false, onramp: false }, themeMode: 'dark', themeVariables: { '--w3m-accent': '#2BE07A', '--w3m-border-radius-master': '3px' } });
+    features: { analytics: false, email: false, socials: false, swaps: false, onramp: false }, themeMode: 'dark', themeVariables: { '--w3m-accent': '#22C99A', '--w3m-border-radius-master': '3px' } });
 }
 function wcInit() { if (AK) return Promise.resolve(AK); if (akLoading) return akLoading; akLoading = wcLoad().then(k => { AK = k; AK.subscribeAccount(st => { const a = st && st.isConnected && st.address ? st.address : null; if (a === wallet) return; wallet = a; wUI() }); return AK }).catch(e => { akLoading = null; throw e }); return akLoading }
 async function connect() {
@@ -207,25 +207,25 @@ async function ohlcv(pool, addr, tf) { const [u, a] = TF[tf]; const r = await gt
 function drawCandles(cv, bars, opt = {}) {
   const r = cv.getBoundingClientRect(), W = r.width, H = r.height; if (!W || !H) return; const dpr = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  if (!bars.length) { g.fillStyle = '#8B918E'; g.font = '13px "Geist",sans-serif'; g.textAlign = 'center'; g.fillText(opt.empty || 'No candles yet', W / 2, H / 2); return }
-  g.font = '11px "Geist Mono",monospace';
+  if (!bars.length) { g.fillStyle = '#8A909B'; g.font = '13px "Plus Jakarta Sans",sans-serif'; g.textAlign = 'center'; g.fillText(opt.empty || 'No candles yet', W / 2, H / 2); return }
+  g.font = '11px "Space Mono",monospace';
   const sp = W < 520 ? 6 : 8, lab = v => px(v).replace('$', '');
   let RA = 0; const tmp = bars.slice(-Math.floor(W / sp)); tmp.forEach(b => RA = Math.max(RA, g.measureText(lab(b.h)).width)); RA = Math.ceil(RA) + 18;
   const PW = W - RA, vis = Math.min(bars.length, Math.floor(PW / sp)), bs = bars.slice(-vis), top = 14, volH = opt.vol === false ? 0 : Math.min(60, H * .16), bot = H - 22 - volH;
   let hi = -Infinity, lo = Infinity, vm = 0; bs.forEach(b => { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); vm = Math.max(vm, b.v) }); const pd = (hi - lo) * .08 || hi * .01; hi += pd; lo -= pd;
   const y = v => top + (hi - v) / (hi - lo) * (bot - top), x0 = PW - vis * sp;
-  g.strokeStyle = '#1F2321'; g.fillStyle = '#8B918E'; g.textAlign = 'left';
+  g.strokeStyle = '#1E2229'; g.fillStyle = '#8A909B'; g.textAlign = 'left';
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, yy = Math.round(y(v)) + .5; g.beginPath(); g.moveTo(0, yy); g.lineTo(PW, yy); g.stroke(); g.fillText(lab(v), PW + 8, yy + 4) }
   bs.forEach((b, i) => {
-    const x = x0 + i * sp + sp / 2, up = b.c >= b.o, c = up ? '#2BE07A' : '#FF5A36'; g.strokeStyle = c; g.fillStyle = c;
+    const x = x0 + i * sp + sp / 2, up = b.c >= b.o, c = up ? '#22C99A' : '#F6465D'; g.strokeStyle = c; g.fillStyle = c;
     g.beginPath(); g.moveTo(Math.round(x) + .5, y(b.h)); g.lineTo(Math.round(x) + .5, y(b.l)); g.stroke();
     const yo = y(b.o), yc = y(b.c); g.fillRect(Math.round(x - sp * .35), Math.min(yo, yc), Math.max(1, Math.round(sp * .7)), Math.max(1, Math.abs(yc - yo)));
     if (volH && vm) { g.globalAlpha = .35; const vh = b.v / vm * (volH - 4); g.fillRect(Math.round(x - sp * .35), H - 20 - vh, Math.max(1, Math.round(sp * .7)), vh); g.globalAlpha = 1 }
   });
-  const last = bs[bs.length - 1], ly = Math.round(y(last.c)) + .5, lc = last.c >= last.o ? '#2BE07A' : '#FF5A36';
+  const last = bs[bs.length - 1], ly = Math.round(y(last.c)) + .5, lc = last.c >= last.o ? '#22C99A' : '#F6465D';
   g.setLineDash([2, 3]); g.strokeStyle = lc; g.beginPath(); g.moveTo(0, ly); g.lineTo(PW, ly); g.stroke(); g.setLineDash([]);
-  g.fillStyle = lc; g.fillRect(PW, ly - 9, RA, 18); g.fillStyle = last.c >= last.o ? '#04130A' : '#fff'; g.fillText(lab(last.c), PW + 8, ly + 4);
-  g.fillStyle = '#8B918E'; g.textAlign = 'center'; const step = Math.max(1, Math.floor(vis / (W < 520 ? 3 : 6)));
+  g.fillStyle = lc; g.fillRect(PW, ly - 9, RA, 18); g.fillStyle = last.c >= last.o ? '#03140E' : '#fff'; g.fillText(lab(last.c), PW + 8, ly + 4);
+  g.fillStyle = '#8A909B'; g.textAlign = 'center'; const step = Math.max(1, Math.floor(vis / (W < 520 ? 3 : 6)));
   for (let i = step; i < vis; i += step) { const d = new Date(bs[i].t), lb = opt.day ? (d.getMonth() + 1) + '/' + d.getDate() : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); g.fillText(lb, x0 + i * sp + sp / 2, H - 5) }
   cv._geo = { x0, sp, bs, PW };
 }
@@ -238,6 +238,7 @@ async function homeLoad() {
     const L = uniq(pools(await gt('/networks/robinhood/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
+    ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.sym).slice(0, 3), img: x.img })), 'm');
     const items = L.map(x => `<span><b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24)}">${pct(x.c24)}</span></span>`).join(''); $('tape').innerHTML = items + items;
     window.__ciDone && window.__ciDone();
     $('sVol').textContent = cmp(L.reduce((s, x) => s + x.vol, 0)); $('sTx').textContent = num(L.reduce((s, x) => s + x.buys + x.sells, 0));
@@ -478,6 +479,7 @@ const FEAT = ['NVDA', 'TSLA', 'AAPL', 'MSFT', 'META', 'AMZN', 'GOOGL', 'SPY', 'Q
 async function stHome() {
   await stkList(); if (!STK.length) { $('hStk').innerHTML = '<div class="emp">Stock list is loading slowly.</div>'; return }
   const L = FEAT.map(t => STK.find(x => tkN(x.s) === t)).filter(Boolean); STK.forEach(x => { if (L.length < 12 && !L.includes(x)) L.push(x) });
+  if (window.ORB) ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.s).slice(0, 3), img: x.logo })), 's');
   $('hStk').innerHTML = L.slice(0, 12).map(x => `<a class="stc" href="/trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('');
 }
 async function stLoad(L) {
@@ -525,6 +527,78 @@ async function pfLoad() {
 }
 window.connect = connect;
 
+
+/* ---------- orbit + sky (hero) ---------- */
+window.ORB = (() => {
+  const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W = 480, vis = true, last = 0, EL = []; window.__rx = 62; window.__ry = 0;
+  const face = (x, b) => `<span class="cf${b ? ' b' : ''}">${esc(x.t)}${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}</span>`;
+  const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}"><span class="coin" style="animation-delay:-${(i * .53).toFixed(2)}s;animation-duration:${(4.2 + (i % 3) * .7).toFixed(1)}s">${[-1.5, -.5, .5, 1.5].map(z => `<i class="ce" style="transform:translateZ(${z}px)"></i>`).join('')}${face(x)}${face(x, 1)}</span></span>`).join(''); EL = [...sats.children]; frame(last) };
+  new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
+  function frame(t) {
+    last = t; const s = t / 1000, P = 1100, rx = __rx * Math.PI / 180, ry = __ry * Math.PI / 180, cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    const put = (arr, r, spd, off) => arr.forEach((el, i) => {
+      const th = s * spd + off + i * 2 * Math.PI / arr.length, x = r * Math.cos(th), y = r * Math.sin(th);
+      const x1 = x * cy, z1 = -x * sy, y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx, k = P / (P - z2), d = z2 / r;
+      const sc = k * (.82 + .22 * d);
+      el.style.transform = `translate3d(${(x1 * k).toFixed(1)}px,${(y2 * k).toFixed(1)}px,0) translate(-50%,-50%) scale(${sc.toFixed(3)})`;
+      el.style.zIndex = z2 > 0 ? 60 + Math.round(d * 30) : 10 + Math.round((d + 1) * 15); el.style.opacity = (z2 > 0 ? 1 : .55 + .45 * (1 + d)).toFixed(2);
+    });
+    put(EL.slice(0, 4), W * .30, .32, .4); put(EL.slice(4), W * .44, -.2, 0);
+  }
+  const loop = t => { if (vis && VIEW === 'home') frame(t); requestAnimationFrame(loop) }; if (RM) frame(0); else requestAnimationFrame(loop);
+  new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(orbit);
+  const sky = $('sky'); let h = ''; for (let i = 0; i < 26; i++) { const z = Math.random() < .2 ? 2 : 1; h += `<i class="star" style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${z}px;height:${z}px;animation-delay:${(Math.random() * 4).toFixed(2)}s;animation-duration:${(2.5 + Math.random() * 3).toFixed(2)}s"></i>` } sky.innerHTML = h;
+  const shoot = () => { if (!vis || VIEW !== 'home' || document.hidden) return; const m = document.createElement('i'); m.className = 'meteor'; const big = Math.random() < .3, len = big ? 140 + Math.random() * 60 : 70 + Math.random() * 60, ang = 18 + Math.random() * 22, dur = (big ? 1.1 : .8) + Math.random() * .6;
+    m.style.cssText = `left:${(45 + Math.random() * 50).toFixed(1)}%;top:${(2 + Math.random() * 35).toFixed(1)}%;width:${len | 0}px;--a:${(-ang).toFixed(1)}deg;--d:${(220 + Math.random() * 160) | 0}px;animation-duration:${dur.toFixed(2)}s;${big ? 'height:2px' : ''}`; sky.appendChild(m); m.addEventListener('animationend', () => m.remove()) };
+  if (!RM) { const next = () => { shoot(); if (Math.random() < .25) setTimeout(shoot, 220); setTimeout(next, 900 + Math.random() * 1800) }; setTimeout(next, 1500) }
+  const o3d = $('o3d'), o3f = $('o3f'); let tx = 0, ty = 0, gx = 0, gy = 0, gyro = false;
+  if (matchMedia('(hover:hover)').matches) addEventListener('pointermove', e => { if (VIEW !== 'home') return; const r = orbit.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width * 2)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height * 2)) }, { passive: true });
+  addEventListener('deviceorientation', e => { if (e.gamma == null) return; gyro = true; tx = Math.max(-1, Math.min(1, e.gamma / 25)); ty = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 25)) }, { passive: true });
+  const tilt = t => { const s = t / 1000, ix = Math.sin(s * .5) * .35, iy = Math.cos(s * .4) * .25; gx += (tx + ix - gx) * .06; gy += (ty + iy - gy) * .06; __rx = 62 - gy * 8; __ry = gx * 12; o3d.style.transform = o3f.style.transform = `rotateX(${__rx.toFixed(2)}deg) rotateY(${__ry.toFixed(2)}deg)` };
+  if (!RM) { const tl = t => { if (vis && VIEW === 'home') tilt(t); requestAnimationFrame(tl) }; requestAnimationFrame(tl) } else o3d.style.transform = o3f.style.transform = 'rotateX(62deg)';
+  const MIX = { m: [], s: [] }; const mix = (L, k) => { MIX[k] = L; fill([...MIX.m.slice(0, 4), ...MIX.s.slice(0, 6), ...MIX.m.slice(4)]) };
+  return { fill, mix };
+})();
+
+/* ---------- 3d: wave field + card tilt ---------- */
+(() => {
+  const cv = $('wave'); if (!cv || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cx = cv.getContext('2d'); let w = 0, h = 0, dpr = 1, vis = true, mx = 0;
+  const COLS = 90, ROWS = 36;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr };
+  new ResizeObserver(size).observe(cv); size();
+  new IntersectionObserver(es => { vis = es[0].isIntersecting }).observe(cv);
+  addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5 }, { passive: true });
+  const draw = t => {
+    requestAnimationFrame(draw); if (!vis || VIEW !== 'home' || !w) return;
+    const s = t / 1000, f = Math.min(w, 900) * .9, camY = 120, hz = h * .08;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    for (let r = 0; r < ROWS; r++) {
+      const z = 220 + r * 30, k = f / z, a = Math.max(0, 1 - r / ROWS);
+      for (let c = 0; c < COLS; c++) {
+        const x = (c - COLS / 2) * 24 + mx * 60 * (1 - r / ROWS);
+        const y = Math.sin(c * .22 + s * 1.1) * 18 + Math.cos(r * .35 + s * .8) * 22 + Math.sin((c + r) * .12 - s * .6) * 12;
+        const sx = w / 2 + x * k, sy = hz + (camY - y) * k * .9;
+        if (sx < -4 || sx > w + 4 || sy < -4 || sy > h + 4) continue;
+        const lift = (y + 52) / 104, rad = Math.max(.5, 1.7 * k);
+        cx.fillStyle = `rgba(${77 + lift * 80 | 0},${134 + lift * 70 | 0},255,${(a * (.25 + .6 * lift)).toFixed(3)})`;
+        cx.fillRect(sx - rad / 2, sy - rad / 2, rad, rad);
+      }
+    }
+  };
+  requestAnimationFrame(draw);
+})();
+(() => {
+  if (!matchMedia('(hover:hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const sel = '.stc,#hcard,#hBoard,.idx li,.nums>div,.faq details,.bx,.wmc,.qc';
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest && e.target.closest(sel); if (el) el.classList.add('tilt'); document.querySelectorAll('.tilt.on').forEach(o => { if (o !== el) { o.classList.remove('on'); o.style.transform = '' } });
+    if (!el) return; const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height, m = Math.min(1, 380 / Math.max(r.width, r.height));
+    el.classList.add('on'); el.style.setProperty('--gx', px * 100 + '%'); el.style.setProperty('--gy', py * 100 + '%');
+    el.style.transform = `perspective(900px) rotateX(${((.5 - py) * 8 * m).toFixed(2)}deg) rotateY(${((px - .5) * 10 * m).toFixed(2)}deg) translateZ(0)`;
+  }, { passive: true });
+})();
 
 /* ---------- boot ---------- */
 // warm up WalletConnect early on browsers without an injected wallet, so Connect opens instantly
