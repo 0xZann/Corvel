@@ -4,7 +4,7 @@
 // Only public market data and the user's typed instruction are sent: no wallet addresses, balances or keys.
 const { ADDR } = require('./_chain.js');
 const KEY = () => process.env.GEMINI_API_KEY, MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
-const LIMIT = +(process.env.AI_LIMIT_PER_HOUR || 30);
+const LIMIT = +(process.env.AI_LIMIT_PER_HOUR || 10);
 const hits = new Map(), cache = new Map();
 
 function limited(ip) {

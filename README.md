@@ -29,7 +29,7 @@ Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodcha
 The key is stored in the browser's localStorage per wallet; Corvel's server never sees it.
 
 ## AI (Gemini)
-`api/ai.js` + `assist.js`. Set `GEMINI_API_KEY` in Vercel (free tier works; `GEMINI_MODEL` optional, default `gemini-3.1-flash-lite`; `AI_LIMIT_PER_HOUR` optional, default 30 per IP).
+`api/ai.js` + `assist.js`. Set `GEMINI_API_KEY` in Vercel (free tier works; `GEMINI_MODEL` optional, default `gemini-3.1-flash-lite`; `AI_LIMIT_PER_HOUR` optional, default 10 per IP).
 - **Check with AI** on every token: Gemini reads public data only (GeckoTerminal + GoPlus) and returns risk, headline, points, what to watch. Cached 5 min per token.
 - **Assistant** (✦ AI button): turns "beli CASHCAT 0.01 ETH" / "long PONS $20 2x" into a prefilled form. It never executes; the user confirms.
 No wallet address, balance or key is sent to Gemini. Requests go through the PQ tunnel when it is on.
