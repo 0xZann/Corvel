@@ -65,7 +65,7 @@ window.LX = (() => {
         if (L.key && !L.ready) L.ready = await keyActive(L.key.pk);
       }
       L.pend = await pendingBalance().catch(() => 0n);
-      L.err = '';
+      if (!/^Deposit/.test(L.err)) L.err = '';
     } catch (e) { L.err = e.message || 'Lighter is unreachable right now' }
     render();
   }
@@ -102,7 +102,7 @@ window.LX = (() => {
   /* ---------- deposit / withdraw (USDG on Robinhood Chain) ---------- */
   async function deposit(amt) {
     const pv = provider(); if (!pv || !wallet) return connect();
-    const raw = toUnits(String(amt), 6); if (raw < 1000000n) return toast('Minimum 1 USDG', 'Lighter accepts deposits from 1 USDG.', 'r');
+    L.err = ''; const raw = toUnits(String(amt), 6); if (raw < 1000000n) return toast('Minimum 1 USDG', 'Lighter accepts deposits from 1 USDG.', 'r');
     L.busy = 'Switching to Robinhood Chain…'; render();
     try {
       await toChain(pv);
@@ -114,7 +114,7 @@ window.LX = (() => {
       L.busy = 'Waiting for Robinhood Chain…'; render(); const rc = await waitTx(h); if (rc.status !== '0x1') throw new Error('Deposit reverted');
       toast('Deposit sent', `${num(amt)} USDG is on its way to Lighter. <a href="${EXP}/tx/${esc(h)}" target="_blank" rel="noopener">Explorer</a>`, 'g');
       for (let i = 0; i < 15 && L.acct == null; i++) { await sleep(2000); L.acct = await findAccount() }
-    } catch (e) { toast('Deposit not completed', esc(errMsg(e)), 'r') }
+    } catch (e) { L.err = 'Deposit: ' + errMsg(e); toast('Deposit not completed', esc(errMsg(e)), 'r') }
     L.busy = false; refresh();
   }
   async function withdraw(amt) {
@@ -184,6 +184,7 @@ window.LX = (() => {
   }
   function render() {
     const A = $('lxA'); if (!A) return;
+    const oi = $('lxAmt'), keep = oi ? oi.value : '', foc = oi && document.activeElement === oi;
     const i = L.info, pos = positions(), bal = i ? +i.collateral : 0, free = i ? +i.available_balance : 0, upnl = pos.reduce((a, p) => a + (+p.unrealized_pnl || 0), 0);
     let state;
     if (!wallet) state = `<button class="sb" data-lx="connect">Connect wallet</button>`;
@@ -191,10 +192,11 @@ window.LX = (() => {
     else if (!L.ready) state = `<button class="sb" data-lx="enable">Enable trading · one signature</button>`;
     else state = `<span class="pill ok">Trading enabled</span>`;
     A.innerHTML = `<div class="lxh"><div><p class="k" style="margin:0 0 6px">Your Lighter account</p><b class="n lxb">${i ? '$' + num(bal) : '—'}</b><small class="mu">${i ? `Free $${num(free)} · PnL <span class="${cls(upnl)}">$${num(upnl)}</span>` : wallet ? shortA(wallet) : 'Connect to trade here'}</small></div><div class="lxs">${state}</div></div>
-      ${wallet ? `<div class="lxr"><div class="lxf"><input id="lxAmt" inputmode="decimal" placeholder="USDG amount"><button class="sb" data-lx="dep">Deposit</button>${L.ready ? '<button class="sb ghost" data-lx="wd">Withdraw</button>' : ''}</div>${L.pend > 0n ? `<button class="sb" data-lx="claim">Claim ${num(fromUnits(L.pend, 6))} USDG</button>` : ''}</div>` : ''}
+      ${wallet ? `<div class="lxr"><form class="lxf" id="lxForm" onsubmit="return false"><input id="lxAmt" inputmode="decimal" enterkeyhint="go" autocomplete="off" placeholder="USDG amount"><button type="button" class="sb" data-lx="dep">Deposit</button>${L.ready ? '<button type="button" class="sb ghost" data-lx="wd">Withdraw</button>' : ''}</form>${L.pend > 0n ? `<button class="sb" data-lx="claim">Claim ${num(fromUnits(L.pend, 6))} USDG</button>` : ''}</div>` : ''}
       ${L.busy ? `<div class="lxbusy"><i></i>${esc(L.busy)}</div>` : ''}${L.err ? `<p class="mu" style="font-size:13px;margin:0">${esc(L.err)}</p>` : ''}
       ${pos.length ? `<div class="lxp">${pos.map(p => `<div class="lxpi"><span><b>${esc(p.symbol)}</b> <span class="pill ${+p.sign > 0 ? 'ok' : 'bad'}">${+p.sign > 0 ? 'Long' : 'Short'}</span><small>${num(+p.position)} @ ${px(+p.avg_entry_price)} · liq ${+p.liquidation_price ? px(+p.liquidation_price) : '—'}</small></span><span class="r"><b class="n ${cls(+p.unrealized_pnl)}">${+p.unrealized_pnl >= 0 ? '+' : ''}$${num(+p.unrealized_pnl)}</b><small class="n">$${num(+p.position_value)}</small></span><button class="sb ghost" data-lxc="${p.market_id}">Close</button></div>`).join('')}</div>` : (L.ready ? '<p class="mu" style="font-size:13px;margin:0">No open positions.</p>' : '')}
       <p class="fine2">Funds sit in Lighter's contract on Robinhood Chain, not with Corvel. Lighter's terms block the US, UK and Canada.</p>`;
+    const ni = $('lxAmt'); if (ni) { ni.value = keep; if (foc) ni.focus() }
     if (window.PERPS && PERPS.goUI) PERPS.goUI();
   }
   document.addEventListener('click', e => {
@@ -202,9 +204,11 @@ window.LX = (() => {
     const k = b.dataset.lx, amt = ($('lxAmt') || {}).value;
     if (b.dataset.lxc) return close(+b.dataset.lxc);
     if (k === 'connect') connect(); if (k === 'enable') enable(); if (k === 'claim') claim();
-    if (k === 'dep') deposit(amt || 0); if (k === 'wd') withdraw(amt || 0);
+    if ((k === 'dep' || k === 'wd') && !(+String(amt || '').replace(',', '.') > 0)) { const i = $('lxAmt'); if (i) i.focus(); return toast('Type an amount', 'Enter how much USDG, e.g. 5.', 'r') }
+    const a = String(amt).replace(',', '.'); if (k === 'dep') deposit(a); if (k === 'wd') withdraw(a);
   });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.id === 'lxAmt' && !L.busy) { e.preventDefault(); const a = String(e.target.value || '').replace(',', '.'); if (+a > 0) { e.target.blur(); deposit(a) } } });
   let timer = 0, lastW = null;
-  function start() { if (lastW !== wallet) { lastW = wallet; Object.assign(L, { acct: null, key: null, ready: false, info: null, client: false }) } refresh(); clearInterval(timer); timer = setInterval(() => { if (VIEW === 'perps' && !document.hidden && !L.busy) refresh() }, 6000) }
+  function start() { if (lastW !== wallet) { lastW = wallet; Object.assign(L, { acct: null, key: null, ready: false, info: null, client: false }) } refresh(); clearInterval(timer); timer = setInterval(() => { if (VIEW === 'perps' && !document.hidden && !L.busy && document.activeElement !== $('lxAmt')) refresh() }, 6000) }
   return { start, open, state: () => ({ ready: L.ready, acct: L.acct, busy: L.busy, wallet: !!wallet }), enable };
 })();
