@@ -103,12 +103,17 @@ window.LX = (() => {
       const seed = hex(crypto.getRandomValues(new Uint8Array(32))), n = await nonce();
       const c = chk(await window._createClient(seed, CID, L.acct, n, KEY_IDX));
       L.busy = 'Sign the message in your wallet…'; render();
-      const sig = await l1Sign(pv, String(c.body || ''));
+      const pk = String(c.pk || '').replace(/^0x/, '');
+      if (!/^[0-9a-fA-F]{80}$/.test(pk) || !c.prv) throw new Error('Signer reply was incomplete (' + Object.keys(c || {}).join(',') + '). Reload and try again.');
+      // Lighter's exact ChangePubKey message (types/txtypes TemplateChangePubKey); built here when the signer leaves it out.
+      const h10 = v => '0x' + BigInt(v).toString(16).padStart(16, '0');
+      const body = typeof c.body === 'string' && c.body ? c.body : `Register Lighter Account\n\npubkey: 0x${pk.toLowerCase()}\nnonce: ${h10(n)}\naccount index: ${h10(L.acct)}\napi key index: ${h10(KEY_IDX)}\nOnly sign this message for a trusted client!`;
+      const sig = await l1Sign(pv, body);
       const t = chk(await window._signChangePubKey(L.acct, sig, n, KEY_IDX));
       L.busy = 'Registering your trading key…'; render();
       await send(TX.CHANGE_PUBKEY, t.txInfo);
-      L.key = { acct: L.acct, prv: c.prv, pk: c.pk }; ls.set('lx:' + wallet.toLowerCase(), L.key); L.client = L.acct;
-      for (let i = 0; i < 20 && !(L.ready = await keyActive(c.pk)); i++) await sleep(1000);
+      L.key = { acct: L.acct, prv: c.prv, pk }; ls.set('lx:' + wallet.toLowerCase(), L.key); L.client = L.acct;
+      for (let i = 0; i < 20 && !(L.ready = await keyActive(pk)); i++) await sleep(1000);
       toast(L.ready ? 'Trading enabled' : 'Key sent', L.ready ? 'You can now trade perps right here.' : 'Lighter is still processing it. Try again in a moment.', L.ready ? 'g' : '');
     } catch (e) { toast('Not enabled', esc(errMsg(e)), 'r') }
     L.busy = false; refresh();
