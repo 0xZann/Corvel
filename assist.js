@@ -10,7 +10,7 @@ window.AI = (() => {
     note: 'AI bisa salah. Ini rangkuman data, bukan nasihat keuangan.', ph: 'Contoh: beli CASHCAT 0.01 ETH · long PONS $20 2x · cek HOOKR', title: 'Asisten Corvel', hi: 'Ketik apa yang mau lu lakuin. Gue isiin formnya, lu tinggal konfirmasi.', fill: 'Isi form', notFound: 'Token itu belum ketemu di Robinhood Chain.', noPerp: 'Belum ada pasar perps buat token itu.', send: 'Kirim'
   } : {
     check: 'Check with AI', checking: 'AI is reading the token data…', again: 'Check again', risk: { low: 'Low risk', medium: 'Medium risk', high: 'High risk', unknown: 'Not enough data' },
-    note: 'AI can be wrong. This is a data summary, not financial advice.', ph: 'e.g. buy CASHCAT 0.01 ETH · long PONS $20 2x · check HOOKR', title: 'Corvel assistant', hi: 'Tell me what you want to do. I fill in the form, you confirm.', fill: 'Fill the form', notFound: "Couldn't find that token on Robinhood Chain.", noPerp: 'No perp market for that token yet.', send: 'Send'
+    note: 'AI can be wrong. This is a data summary, not financial advice.', ph: 'e.g. buy CASHCAT 0.01 ETH · long PONS $20 2x · check HOOKR', title: 'Corvel Agent', hi: 'Tell me what you want to do. I fill in the form, you confirm.', fill: 'Fill the form', notFound: "Couldn't find that token on Robinhood Chain.", noPerp: 'No perp market for that token yet.', send: 'Send'
   };
   const call = async q => { const { status, body } = await apiGet('ai', Object.assign({ lang }, q)); if (status !== 200) throw new Error(body.error || 'AI unavailable'); return body };
 
@@ -28,7 +28,7 @@ window.AI = (() => {
 
   /* ---------- assistant ---------- */
   const box = document.createElement('div');
-  box.innerHTML = `<button class="aifab" id="aiF" aria-label="${T.title}"><i>✦</i><span>AI</span></button>
+  box.innerHTML = `<button class="aifab" id="aiF" aria-label="${T.title}"><i>✦</i><span>Talk with Agent</span></button>
     <div class="aish" id="aiS" hidden><div class="aisc"><div class="t"><b>${T.title}</b><button id="aiX" aria-label="Close">✕</button></div><div class="aim" id="aiM"><div class="aib2">${T.hi}</div></div><form class="aiin" id="aiForm"><input id="aiQ" maxlength="200" placeholder="${T.ph}" autocomplete="off"><button class="sb" type="submit">${T.send}</button></form><p class="fine2">${T.note}</p></div></div>`;
   document.body.appendChild(box);
   const openS = () => { $('aiS').hidden = false; setTimeout(() => $('aiQ').focus(), 50) }, closeS = () => $('aiS').hidden = true;
