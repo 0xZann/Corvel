@@ -1,9 +1,9 @@
 // Cached proxy for GeckoTerminal, used when the browser can't reach it directly
-// (rate limits, blocked networks, in-app browsers).
-const ALLOW = /^\/(networks\/base\/|simple\/networks\/base\/)[\w\-\/.,?=&%]*$/;
+// (rate limits, blocked networks, in-app browsers). Robinhood Chain only.
+const ALLOW = /^\/(networks\/robinhood\/|simple\/networks\/robinhood\/|search\/pools\?)[\w\-\/.,?=&%]*$/;
 module.exports = async (req, res) => {
   const p = String((req.query && req.query.p) || '');
-  if (!ALLOW.test(p) || p.length > 600) { res.status(400).json({ error: 'bad path' }); return }
+  if (!ALLOW.test(p) || p.length > 600 || (p.startsWith('/search/') && !/[?&]network=robinhood(&|$)/.test(p))) { res.status(400).json({ error: 'bad path' }); return }
   try {
     let r;
     for (let i = 0; i < 3; i++) {

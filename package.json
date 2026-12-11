@@ -1,0 +1,15 @@
+{
+  "name": "corvel",
+  "private": true,
+  "description": "Meme coin terminal on Robinhood Chain, with perps data and post-quantum extras",
+  "engines": { "node": ">=20.19" },
+  "scripts": {
+    "build:pq": "esbuild scripts/pq-entry.js --bundle --format=esm --minify --outfile=vendor/pq.js"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

@@ -1,6 +1,6 @@
 // GET /api/swap?mode=price|quote&sellToken=&buyToken=&sellAmount=&taker=&slippageBps=
-// Proxies 0x Swap API v2 (allowance-holder) on Base so the API key stays on the server.
-const CHAIN_ID = 8453;
+// Proxies 0x Swap API v2 (allowance-holder) on Robinhood Chain so the API key stays on the server.
+const CHAIN_ID = 4663;
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 
 module.exports = async (req, res) => {

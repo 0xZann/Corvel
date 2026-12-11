@@ -11,11 +11,18 @@ window.CORVEL_CONFIG = {
   quickBuy: [0.005, 0.01, 0.05, 0.1],
   slippageBps: 300,
 
-  // Optional: your own token on Base. When tokenAddress is set it is pinned in the terminal.
+  // Optional: your own token on Robinhood Chain. When tokenAddress is set it is pinned in the terminal.
   tokenSymbol: '',
   tokenAddress: '',
   tokenLogo: '/tok/CORVEL.png',
 
-  // Optional: your own Base RPC (Alchemy, QuickNode...). Default is https://mainnet.base.org
-  baseRpc: ''
+  // Optional: your own Robinhood Chain RPC (Alchemy, Chainstack, QuickNode...).
+  // Default is the public, rate-limited https://rpc.mainnet.chain.robinhood.com
+  rpc: '',
+
+  // Perp markets that always show on /perps. coin = Hyperliquid ticker, token = the Robinhood Chain contract.
+  // Other Robinhood memes appear automatically when their ticker and price match a Hyperliquid market.
+  perps: [
+    { coin: 'CASHCAT', token: '0x020bfc650a365f8bb26819deaabf3e21291018b4' }
+  ]
 };

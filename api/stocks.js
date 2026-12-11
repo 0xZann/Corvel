@@ -1,7 +1,13 @@
-// GET /api/stocks -> official Coinbase tokenized stocks on Base
-const STOCKS = require('./_stocks.js');
-module.exports = (req, res) => {
+// GET /api/stocks -> official Robinhood Stock Tokens on Robinhood Chain
+const { getStocks } = require('./_stocks.js');
+const { CHAIN_ID } = require('./_chain.js');
+module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
-  res.status(200).json({ chainId: 8453, issuer: 'Coinbase', source: 'https://base.org/stocks', stocks: STOCKS });
+  try {
+    const stocks = await getStocks();
+    res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=86400');
+    res.status(200).json({ chainId: CHAIN_ID, issuer: 'Robinhood', source: 'https://docs.robinhood.com/chain/contracts', stocks });
+  } catch (e) {
+    res.status(502).json({ error: 'The official stock list is unavailable right now.' });
+  }
 };

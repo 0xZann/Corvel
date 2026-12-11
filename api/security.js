@@ -1,10 +1,10 @@
-// GET /api/security?address=0x... -> token safety facts from GoPlus (Base, chain 8453)
+// GET /api/security?address=0x... -> token safety facts from GoPlus (Robinhood Chain, 4663)
 const ADDR = /^0x[0-9a-fA-F]{40}$/;
 module.exports = async (req, res) => {
   const a = String((req.query || {}).address || '').trim().toLowerCase();
   if (!ADDR.test(a)) return res.status(400).json({ error: 'Pass ?address=0x...' });
   try {
-    const r = await fetch('https://api.gopluslabs.io/api/v1/token_security/8453?contract_addresses=' + a, { signal: AbortSignal.timeout(6000) });
+    const r = await fetch('https://api.gopluslabs.io/api/v1/token_security/4663?contract_addresses=' + a, { signal: AbortSignal.timeout(6000) });
     const j = await r.json();
     const t = j && j.result && j.result[a];
     if (!t) return res.status(404).json({ error: 'No safety data for this token yet.' });

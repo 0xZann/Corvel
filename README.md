@@ -1,21 +1,37 @@
-# Corvel — meme coin terminal on Base
+# Corvel — meme coin terminal on Robinhood Chain
 
-Static site (`index.html` + `app.js`) plus Vercel functions in `api/`.
+Static site (`index.html` + `app.js` + `perps.js` + `quantum.js`) plus Vercel functions in `api/`.
+Chain: Robinhood Chain mainnet (chain ID 4663, gas in ETH, explorer robinhoodchain.blockscout.com).
 
 ## What it does
-- **Trade**: Trending / New / Gainers pairs on Base (GeckoTerminal), search or paste a contract, candle chart 1m–1D, live trades, safety check (GoPlus), quick buy/sell with ETH routed by 0x. Everything settles on Base.
-- **Stocks**: official Coinbase tokenized stocks with a fake-ticker checker.
-- **Portfolio**: Base wallet balances for tokens opened/traded on Corvel + trade history (stored in the browser).
+- **Trade**: Trending / New / Gainers pairs on Robinhood Chain (GeckoTerminal), search or paste a contract, candles 1m–1D, live trades, safety check (GoPlus), quick buy/sell with ETH, WETH or USDG routed by 0x.
+- **Perps**: perp markets for Robinhood Chain meme coins only, from Hyperliquid. A market is listed when it is pinned in `config.js` or when its ticker and price both match the Robinhood Chain spot pool. Funding, open interest, basis vs spot, candles and an isolated-margin liquidation estimate. Orders are placed on Hyperliquid; Corvel does not custody or route perp orders.
+- **Stocks**: every official Robinhood Stock Token, read live from `https://api.robinhood.com/rhj/assets`, plus a copycat-ticker checker.
+- **Portfolio**: balances for tokens opened/traded on Corvel + trade history (stored in the browser), with post-quantum receipts.
+- **Quantum**:
+  - *PQ tunnel* — swap, safety and stock requests are sealed with ML-KEM-768 + X25519 (hybrid), HKDF-SHA256 and AES-256-GCM on top of HTTPS (`/api/pq`).
+  - *PQ receipts* — every trade is signed with ML-DSA-65 (FIPS 204) by a key kept in the browser and linked once to the wallet with `personal_sign`. Receipts can be verified and exported.
+  - *Exposure check* — tells you whether a wallet's public key is already on-chain (Robinhood Chain, Ethereum, Base, Arbitrum).
+  - Limits: on-chain transactions are still ECDSA-signed. No web app can change that.
 
 ## Setup on Vercel
 - `ZEROX_API_KEY` — required for swaps (dashboard.0x.org)
 - `SWAP_FEE_RECIPIENT` + `SWAP_FEE_BPS` — optional fee on every swap, paid in the token the user receives (e.g. 30 = 0.3%)
+- `PQ_KEM_SEED` — recommended: 64 hex chars for the PQ tunnel key. Generate with
+  `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+  Without it the tunnel key is derived from `ZEROX_API_KEY`. Changing it rotates the key; browsers pick up the new one automatically.
 
 ## config.js
-`walletConnectProjectId`, social links, quick-buy amounts, default slippage, optional official token (pinned at the top of Trending), optional Base RPC.
+`walletConnectProjectId`, social links, quick-buy amounts, default slippage, optional official token, optional Robinhood Chain RPC (`rpc`), pinned perp markets (`perps`).
 
 ## API
-- `/api/swap` — 0x proxy (Base)
+- `/api/swap` — 0x proxy (chain 4663)
 - `/api/security?address=` — GoPlus safety summary
-- `/api/verify?address=` — is it an official tokenized stock
-- `/api/stocks` — official stock list
+- `/api/verify?address=` — is it an official Robinhood Stock Token
+- `/api/stocks` — official Stock Token list
+- `/api/perps?type=markets|candles` — Hyperliquid read-only proxy
+- `/api/pq` — post-quantum tunnel (GET key, POST sealed request)
+- `/api/gt` — GeckoTerminal fallback proxy
+
+## Rebuilding the PQ browser bundle
+`npm install && npm run build:pq` writes `vendor/pq.js` from `@noble/post-quantum`.
