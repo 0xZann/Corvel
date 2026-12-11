@@ -4,7 +4,8 @@
   "description": "Meme coin terminal on Robinhood Chain, with perps data and post-quantum extras",
   "engines": { "node": ">=20.19" },
   "scripts": {
-    "build:pq": "esbuild scripts/pq-entry.js --bundle --format=esm --minify --outfile=vendor/pq.js"
+    "build:pq": "esbuild scripts/pq-entry.js --bundle --format=esm --minify --outfile=vendor/pq.js",
+    "build:rec": "esbuild scripts/rec-entry.js --bundle --format=esm --minify --outfile=vendor/rec.js"
   },
   "dependencies": {
     "@noble/post-quantum": "0.8.0"

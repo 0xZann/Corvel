@@ -22,7 +22,7 @@ window.LX = (() => {
     const body = new URLSearchParams({ tx_type: String(type), tx_info: txInfo }), H = { 'content-type': 'application/x-www-form-urlencoded' };
     let r; try { if (viaApi) throw 0; r = await fetch(API + '/sendTx', { method: 'POST', headers: H, body }) } catch { viaApi = true; r = await fetch('/api/lx?p=%2FsendTx', { method: 'POST', headers: H, body }) }
     const j = await r.json().catch(() => ({}));
-    if (j.code !== 200) throw new Error(j.message || ('Lighter rejected the transaction (' + (j.code || r.status) + ')'));
+    if (j.code !== 200) throw new Error('Lighter: ' + (j.message || 'rejected the transaction') + ' (code ' + (j.code || r.status) + ')');
     return j;
   }
   function loadSigner() {
@@ -78,6 +78,22 @@ window.LX = (() => {
   }
 
   /* ---------- enable trading (one wallet signature) ---------- */
+  // Wallets differ on personal_sign input (plain text vs hex). Check the signature really recovers to this wallet
+  // over Lighter's exact message before sending, so a wrong format never reaches Lighter as an invalid tx.
+  let rec = null; const recover = () => rec || (rec = import('/vendor/rec.js'));
+  async function l1Sign(pv, body) {
+    if (!body) throw new Error('Signer returned an empty message. Reload the page and try again.');
+    const R = await recover(), me = wallet.toLowerCase();
+    const tries = [body, '0x' + hex(new TextEncoder().encode(body))];
+    for (let i = 0; i < tries.length; i++) {
+      let sig = await pv.request({ method: 'personal_sign', params: [tries[i], wallet] });
+      sig = String(sig || ''); if (!/^0x[0-9a-fA-F]{130}$/.test(sig)) continue;
+      let who = ''; try { who = R.recoverPersonal(body, sig).toLowerCase() } catch {}
+      if (who === me) return sig;
+      if (i === 0) { L.busy = 'Your wallet signed it in another format. Sign once more…'; render() }
+    }
+    throw new Error("Your wallet didn't sign Lighter's message correctly. Try again, or use another wallet app.");
+  }
   async function enable() {
     if (!wallet) return connect(); if (L.acct == null) return toast('Deposit first', 'Your Lighter account is created by your first USDG deposit.', 'r');
     const pv = provider(); if (!pv) return;
@@ -87,7 +103,7 @@ window.LX = (() => {
       const seed = hex(crypto.getRandomValues(new Uint8Array(32))), n = await nonce();
       const c = chk(await window._createClient(seed, CID, L.acct, n, KEY_IDX));
       L.busy = 'Sign the message in your wallet…'; render();
-      const sig = await pv.request({ method: 'personal_sign', params: ['0x' + hex(new TextEncoder().encode(c.body)), wallet] });
+      const sig = await l1Sign(pv, String(c.body || ''));
       const t = chk(await window._signChangePubKey(L.acct, sig, n, KEY_IDX));
       L.busy = 'Registering your trading key…'; render();
       await send(TX.CHANGE_PUBKEY, t.txInfo);
