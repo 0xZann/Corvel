@@ -26,12 +26,20 @@ const ASK_SCHEMA = S('OBJECT', { properties: {
 async function gemini(system, user, schema, maxTokens) {
   const body = t => JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
     generationConfig: Object.assign({ responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2, maxOutputTokens: maxTokens }, t ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) });
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL())}:generateContent`;
-  const call = t => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY() }, body: body(t), signal: AbortSignal.timeout(20000) });
-  let r = await call(true);
-  if (r.status === 400) { const t = await r.text(); if (/thinking/i.test(t)) r = await call(false); else throw Object.assign(new Error('AI request rejected'), { status: 400 }) }
+  // Model names change; if the configured one is missing for this key, fall back to stable Flash-Lite aliases.
+  const models = [...new Set([MODEL(), 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'])];
+  const why = async r => { try { const j = await r.clone().json(); return String((j.error || {}).message || '').replace(/AIza[\w-]+/g, '…').slice(0, 160) } catch { return '' } };
+  let r, used;
+  for (const m of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`;
+    const call = t => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY() }, body: body(t), signal: AbortSignal.timeout(20000) });
+    r = await call(true); used = m;
+    if (r.status === 400 && /thinking/i.test(await why(r))) r = await call(false);
+    if (r.status !== 404) break;
+  }
   if (r.status === 429) throw Object.assign(new Error('busy'), { status: 429 });
-  if (!r.ok) throw Object.assign(new Error('AI error ' + r.status), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error('Gemini ' + r.status + (await why(r) ? ': ' + await why(r) : '')), { status: r.status, detail: true });
+  gemini.model = used;
   const j = await r.json(), txt = (((j.candidates || [])[0] || {}).content || {}).parts || [];
   return JSON.parse(txt.map(p => p.text || '').join('') || '{}');
 }
@@ -68,7 +76,7 @@ module.exports = async (req, res) => {
       const f = await facts(a);
       const sys = `You are Corvel's token analyst for meme coins on Robinhood Chain. You only describe facts from the JSON you are given. Never predict prices, never tell the user to buy or sell, never invent numbers. Judge risk from contract safety, holder concentration, liquidity depth vs market cap, pool age and buy/sell flow. risk: low|medium|high (unknown if data is missing). headline: one short sentence. points: 3 to 5 short bullets, each with a concrete number from the data. watch: one sentence on what to check before trading. Write in ${LANG(q.lang)}.`;
       const out = await gemini(sys, JSON.stringify(f), CHECK_SCHEMA, 700);
-      const v = { risk: out.risk || 'unknown', headline: String(out.headline || ''), points: (out.points || []).slice(0, 5).map(String), watch: String(out.watch || ''), model: MODEL(), as_of: f.as_of };
+      const v = { risk: out.risk || 'unknown', headline: String(out.headline || ''), points: (out.points || []).slice(0, 5).map(String), watch: String(out.watch || ''), model: gemini.model || MODEL(), as_of: f.as_of };
       cache.set(ck, { t: Date.now(), v }); if (cache.size > 2000) cache.clear();
       return res.status(200).json(v);
     }
@@ -81,6 +89,6 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Unknown mode.' });
   } catch (e) {
     if (e.status === 429) return res.status(503).json({ error: 'AI is busy right now. Try again in a minute.' });
-    return res.status(502).json({ error: 'AI is unavailable right now.' });
+    return res.status(502).json({ error: 'AI is unavailable right now.', reason: e && e.detail ? e.message : undefined });
   }
 };
