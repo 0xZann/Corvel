@@ -18,7 +18,7 @@ async function getStocks() {
         symbol: a.tokenSymbol, ticker: String(a.tokenSymbol || '').toUpperCase(),
         company: String(a.tokenName || '').replace(/\s*•\s*Robinhood Token\s*$/i, ''),
         address: d.contractAddress, decimals: +a.tokenDecimals || 18, logo: a.logoUrl || '',
-        multiplier: a.currentMultiplier || '1'
+        multiplier: a.currentMultiplier || '1', isin: a.isin || ''
       });
     }
     if (list.length) cache = { at: Date.now(), list };

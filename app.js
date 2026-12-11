@@ -50,11 +50,11 @@ const brandOf = t => { t = String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '
 const isLight = c => { const m = /^#([0-9a-f]{6})$/i.exec(c); if (!m) return false; const n = parseInt(m[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255; return 0.299 * r + 0.587 * g + 0.114 * b > 170 };
 const imgTag = (src, cls) => { const L = (Array.isArray(src) ? src : [src]).filter(Boolean); return L.length ? `<img${cls ? ` class="${cls}"` : ''} src="${esc(L[0])}" data-fb="${esc(L.slice(1).join('|'))}" alt="" loading="lazy" onerror="cvFb(this)">` : '' };
 // Company logos for Robinhood Stock Tokens: ticker logo first, the company site icon for private names, Robinhood's token icon last.
-const SDOM = { SPCX: 'spacex.com', ANT: 'anthropic.com', CBRS: 'cerebras.ai', OPENAI: 'openai.com', XAI: 'x.ai', STRIPE: 'stripe.com', DBX: 'databricks.com' };
-const stockLogos = (ticker, rhLogo) => { const t = String(ticker || '').toUpperCase().replace(/[^A-Z0-9.]/g, ''); const L = []; if (SDOM[t]) L.push(`https://www.google.com/s2/favicons?domain=${SDOM[t]}&sz=128`); if (t) L.push(`https://financialmodelingprep.com/image-stock/${t}.png`); if (rhLogo) L.push(rhLogo); return L };
+const stockLogos = (ticker, rhLogo, isin) => { const L = []; if (/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin || '')) L.push(`https://assets.parqet.com/logos/isin/${isin}?format=png&size=128`); if (rhLogo) L.push(rhLogo); return L };
+const stockByAddr = a => (typeof STK !== 'undefined' ? STK : []).find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
 function hueOf(s) { let h = 0; for (const c of String(s || '?')) h = (h * 31 + c.charCodeAt(0)) % 360; return h }
 const ic = (sym, img, addr, bc) => { const a = String(addr || '').toLowerCase(), has = Array.isArray(img) ? img.length : !!img; let im = img; if (!has && typeof DSL[a] === 'string') im = DSL[a]; else if (!has && a) setTimeout(() => dsWant(a), 0);
-  return `<span class="tki${bc ? ' bt' + (isLight(bc) ? ' lt' : '') : ''}" style="--h:${hueOf(sym)}${bc ? ';--bc:' + bc : ''}"${a ? ` data-ad="${a}"` : ''}>${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${imgTag(im, bc && SDOM[String(sym).toUpperCase()] ? 'fav' : '')}</span>` };
+  return `<span class="tki${bc ? ' bt' : ''}" style="--h:${hueOf(sym)}${bc ? ';--bc:' + bc : ''}"${a ? ` data-ad="${a}"` : ''}>${esc(String(sym || '?').replace(/^\$/, '').slice(0, 3).toUpperCase())}${imgTag(im)}</span>` };
 function toast(t, m, k) { const d = document.createElement('div'); d.className = 'toast ' + (k || ''); d.innerHTML = `<b>${esc(t)}</b><span>${m || ''}</span>`; $('toasts').appendChild(d); setTimeout(() => d.remove(), 6500) }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -92,7 +92,7 @@ function pools(r) {
     if (!ADDR.test(addr) || QUOTES.has(addr)) return;
     const ch = a.price_change_percentage || {}, tx = (a.transactions || {}).h24 || {};
     out.push({
-      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, logoOf(addr, t.image_url)) : logoOf(addr, t.image_url), bc: /robinhood token/i.test(t.name || '') ? brandOf(t.symbol) : '', dec: t.decimals,
+      pool: a.address, addr, sym: t.symbol || '?', name: t.name || '', img: /robinhood token/i.test(t.name || '') ? stockLogos(t.symbol, logoOf(addr, t.image_url), (stockByAddr(addr) || {}).isin) : logoOf(addr, t.image_url), bc: /robinhood token/i.test(t.name || '') ? brandOf(t.symbol) : '', dec: t.decimals,
       p: +(flip ? a.quote_token_price_usd : a.base_token_price_usd) || 0, mc: +a.market_cap_usd || +a.fdv_usd || 0, fdv: +a.fdv_usd || 0, liq: +a.reserve_in_usd || 0,
       vol: +((a.volume_usd || {}).h24) || 0, c5: flip ? null : +ch.m5, c1: flip ? null : +ch.h1, c24: flip ? null : +ch.h24, buys: tx.buys || 0, sells: tx.sells || 0,
       created: a.pool_created_at, dex: ((rel.dex || {}).data || {}).id || '', pair: a.name || ''
@@ -504,17 +504,17 @@ let STK = [], stkP = null; const STX = { d: {}, at: {} };
 const tkN = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function stkList() {
   if (stkP) return stkP;
-  stkP = (async () => { try { const r = await fetch('/api/stocks'); const j = await r.json(); if (!r.ok) throw 0; STK = (j.stocks || []).map(x => ({ s: x.symbol, n: x.company, addr: x.address, logo: x.logo })) } catch { stkP = null } return STK })();
+  stkP = (async () => { try { const r = await fetch('/api/stocks'); const j = await r.json(); if (!r.ok) throw 0; STK = (j.stocks || []).map(x => ({ s: x.symbol, n: x.company, addr: x.address, logo: x.logo, isin: x.isin || '' })) } catch { stkP = null } return STK })();
   return stkP;
 }
 const stkBy = a => STK.find(x => x.addr.toLowerCase() === String(a || '').toLowerCase());
 const stkLike = sym => { const t = tkN(sym); return t ? STK.find(x => tkN(x.s) === t || 'X' + tkN(x.s) === t || tkN(x.s) + 'X' === t) : null };
-const stIc = x => { const bc = brandOf(x.s); return `<span class="tki sl bt${isLight(bc) ? ' lt' : ''}" style="--bc:${bc}">${esc(tkN(x.s).slice(0, 4))}${imgTag(stockLogos(x.s, x.logo), SDOM[tkN(x.s)] ? 'fav' : '')}</span>` };
+const stIc = x => `<span class="tki sl bt" style="--bc:${brandOf(x.s)}">${esc(tkN(x.s).slice(0, 4))}${imgTag(stockLogos(x.s, x.logo, x.isin))}</span>`;
 const FEAT = ['NVDA', 'TSLA', 'AAPL', 'MSFT', 'META', 'AMZN', 'GOOGL', 'SPY', 'QQQ', 'ANT', 'SPCX', 'HOOD'];
 async function stHome() {
   await stkList(); if (!STK.length) { $('hStk').innerHTML = '<div class="emp">Stock list is loading slowly.</div>'; return }
   const L = FEAT.map(t => STK.find(x => tkN(x.s) === t)).filter(Boolean); STK.forEach(x => { if (L.length < 12 && !L.includes(x)) L.push(x) });
-  if (window.ORB) ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.s).slice(0, 3), img: stockLogos(x.s, x.logo), st: 1, bc: brandOf(x.s), fav: !!SDOM[tkN(x.s)] })), 's');
+  if (window.ORB) ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.s).slice(0, 3), img: stockLogos(x.s, x.logo, x.isin), st: 1, bc: brandOf(x.s) })), 's');
   $('hStk').innerHTML = L.slice(0, 12).map(x => `<a class="stc" href="/trade/${x.addr.toLowerCase()}">${stIc(x)}<span><b>${esc(x.s)}</b><small>${esc(x.n)}</small></span></a>`).join('');
 }
 async function stLoad(L) {
@@ -568,7 +568,7 @@ window.connect = connect;
 window.ORB = (() => {
   const orbit = $('orbit'), sats = $('sats'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let W = 480, vis = true, last = 0, EL = []; window.__rx = 62; window.__ry = 0;
-  const face = (x, b) => `<span class="cf${b ? ' b' : ''}${x.st ? ' st' + (isLight(x.bc) ? ' lt' : '') : ''}"${x.bc ? ` style="--bc:${x.bc}"` : ''}>${esc(x.t)}${imgTag(x.img, x.fav ? 'fav' : '')}</span>`;
+  const face = (x, b) => `<span class="cf${b ? ' b' : ''}${x.st ? ' st' : ''}"${x.bc ? ` style="--bc:${x.bc}"` : ''}>${esc(x.t)}${imgTag(x.img)}</span>`;
   const fill = L => { L = L.slice(0, 10); sats.innerHTML = L.map((x, i) => `<span class="ot${i < 4 ? ' s' : ''}"><span class="coin" style="animation-delay:-${(i * .53).toFixed(2)}s;animation-duration:${(4.2 + (i % 3) * .7).toFixed(1)}s">${[-1.5, -.5, .5, 1.5].map(z => `<i class="ce" style="transform:translateZ(${z}px)"></i>`).join('')}${face(x)}${face(x, 1)}</span></span>`).join(''); EL = [...sats.children]; frame(last) };
   new ResizeObserver(() => { W = orbit.clientWidth; frame(last) }).observe(orbit);
   function frame(t) {

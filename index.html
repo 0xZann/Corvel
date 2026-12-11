@@ -417,11 +417,13 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
 .skc .r{text-align:right;font:700 14px var(--mono)}.skc .r small{font-weight:400}
 .skc .ft2{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font:400 11px var(--mono);color:var(--mu)}
 .skc .ft2 a{color:var(--ac2);text-decoration:none}
-/* brand stock tiles */
-.tki.tki.bt{background:var(--bc)!important;color:#fff!important;border-radius:30%!important}.tki.bt img{background:transparent!important;object-fit:contain;padding:20%;filter:brightness(0) invert(1)}.tki.bt img.fav{filter:none;padding:0;object-fit:cover}
-.stc .tki.bt{box-shadow:0 0 0 2px rgba(255,255,255,.12),0 6px 14px -4px rgba(0,0,0,.6)}
-.cf.st{background:var(--bc,#fff)}.cf.st img{filter:brightness(0) invert(1);background:transparent!important}.cf.st img.fav{filter:none}
-.tki.tki.bt.lt{color:#111!important}.tki.bt.lt img,.cf.st.lt img{filter:brightness(0)!important}.tki.bt.lt img.fav,.cf.st.lt img.fav{filter:none!important}
+/* stock tiles: exact company logo by ISIN, square, filling the whole tile */
+.tki.tki.bt{background:var(--bc)!important;color:#fff!important;border-radius:28%!important}
+.tki.bt img{background:transparent!important;object-fit:cover!important;padding:0!important;filter:none!important;border-radius:inherit}
+.tki:has(img){color:transparent!important}
+.stc .tki.bt{box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 14px -4px rgba(0,0,0,.6)}
+.cf.st{background:var(--bc,#fff)}.cf.st img{padding:0!important;object-fit:cover!important;background:transparent!important;filter:none!important}
+.cf:has(img){color:transparent}
 /* portfolio */
 .pfh b{position:relative}.pfbar{display:flex;height:8px;border-radius:99px;overflow:hidden;margin-top:18px;background:rgba(255,255,255,.06)}.pfbar i{display:block;height:100%}
 /* depth for boxes and terminal */
