@@ -111,5 +111,5 @@ window.PERPS = (() => {
     try { await load(); listR(); const c = arg || (P.sel && P.sel.coin) || (P.mk[0] && P.mk[0].coin); if (c) open(c) }
     catch (e) { $('ppL').innerHTML = `<div class="emp">${esc(e.message || 'Perp data is unavailable right now.')}</div>` }
   }
-  return { route, load };
+  return { route, load, count: () => P.mk.length };
 })();

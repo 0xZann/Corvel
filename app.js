@@ -165,10 +165,25 @@ async function toChain(pv) {
 async function waitTx(h) { for (let i = 0; i < 90; i++) { await sleep(1500); const r = await rpc('eth_getTransactionReceipt', [h]).catch(() => null); if (r) return r } throw new Error('Still pending. Check it on the explorer.') }
 
 /* ---------- menu + routing ---------- */
-const ROWS = [['trade', 'Trade', 'Robinhood Chain memes, charts, one-tap buys', '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'], ['perps', 'Perps', 'Leverage markets for Robinhood memes', '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'], ['stocks', 'Stocks', 'Verified Robinhood Stock Tokens', '<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>'], ['portfolio', 'Portfolio', 'Your wallet on Robinhood Chain', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'], ['quantum', 'Quantum', 'Post-quantum safety tools', '<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>'], ['home', 'Home', 'Back to the start', '<path d="M3 11l9-7 9 7v9H3z"/>']];
-$('mrows').innerHTML = ROWS.map(([k, t, d, p]) => `<a href="${k === 'home' ? '/' : '/' + k}"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg></span><span><b>${t}</b><small>${d}</small></span></a>`).join('');
-function closeMenu() { $('mm').hidden = true; $('mmb').hidden = true; $('mm').style.transform = ''; $('hb').setAttribute('aria-expanded', 'false') }
-$('hb').onclick = () => { const o = $('mm').hidden; if (!o) return closeMenu(); $('mm').hidden = false; $('mmb').hidden = false; $('hb').setAttribute('aria-expanded', 'true') };
+const ROWS = [['trade', 'Trade', 'Memes, charts, one-tap buys', '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'], ['perps', 'Perps', 'Leverage on Robinhood memes', '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>'], ['stocks', 'Stocks', 'Official Stock Tokens', '<path d="M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z"/>'], ['portfolio', 'Portfolio', 'Your wallet and receipts', '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'], ['quantum', 'Quantum', 'Post-quantum tools', '<circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>'], ['home', 'Home', 'Back to the start', '<path d="M3 11l9-7 9 7v9H3z"/>']];
+const MARW = '<svg class="ar" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+$('mrows').innerHTML = ROWS.map(([k, t, d], i) => `<a href="${k === 'home' ? '/' : '/' + k}" data-k="${k}" style="--i:${i}"><span class="no">0${i + 1}</span><b>${k === 'quantum' ? '<em>' + t + '</em>' : t}</b><small>${d}</small><span class="st" id="ms-${k}">${MARW}</span></a>`).join('');
+function menuLive() {
+  const T = (window.__trend || []).slice(0, 10), set = (k, h) => { const e = $('ms-' + k); if (e) e.innerHTML = h + MARW };
+  if (T.length) { const t = T[0]; set('trade', `${imgTag(t.img)}${esc(t.sym)} <span class="${cls(t.c24 || 0)}">${pct(t.c24)}</span>`); const it = T.map(x => `<span>${imgTag(x.img, 'ti')}<b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24 || 0)}">${pct(x.c24)}</span></span>`).join(''); $('mmT').innerHTML = it + it }
+  else $('mmT').innerHTML = '<span class="mu">Loading Robinhood Chain…</span>';
+  if (window.PERPS && PERPS.count) { const n = PERPS.count(); set('perps', n ? n + ' live' : 'Hyperliquid') } else set('perps', 'Hyperliquid');
+  set('stocks', STK.length ? STK.length + ' tokens' : 'Official list');
+  set('portfolio', wallet ? '<i class="on"></i>' + shortA(wallet) : '<i></i>Not connected');
+  set('quantum', `<i class="${window.PQ && PQ.state && PQ.state() === 'up' ? 'on' : ''}"></i>${window.PQ && PQ.state && PQ.state() === 'up' ? 'Sealed' : 'ML-KEM ready'}`);
+  set('home', '');
+  document.querySelectorAll('.mrows a').forEach(a => a.toggleAttribute('aria-current', a.dataset.k === VIEW));
+  rpc('eth_gasPrice', []).then(g => $('mmGas').textContent = (parseInt(g, 16) / 1e9).toFixed(3) + ' gwei').catch(() => {});
+  rpc('eth_blockNumber', []).then(b => { const n = parseInt(b, 16); if (n > 0) $('mmBlk').textContent = '#' + n.toLocaleString('en-US') }).catch(() => {});
+  const S2 = []; if (/^https?:\/\/(x|twitter)\.com\/.+/.test(CFG.x)) S2.push(`<a href="${esc(CFG.x)}" target="_blank" rel="noopener">X</a>`); if (/^https?:\/\/t\.me\/.+/.test(CFG.telegram)) S2.push(`<a href="${esc(CFG.telegram)}" target="_blank" rel="noopener">Telegram</a>`); S2.push('<a href="/terms">Terms</a>'); $('mmS').innerHTML = S2.join('');
+}
+function closeMenu() { $('mm').hidden = true; $('mmb').hidden = true; $('mm').style.transform = ''; $('hb').setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('mmo') }
+$('hb').onclick = () => { const o = $('mm').hidden; if (!o) return closeMenu(); menuLive(); $('mm').hidden = false; $('hb').setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('mmo') };
 $('mmb').onclick = closeMenu;
 (() => { const m = $('mm'); let y0 = null, dy = 0;
   m.addEventListener('touchstart', e => { if (m.scrollTop > 0) return; y0 = e.touches[0].clientY; dy = 0; m.classList.add('drag') }, { passive: true });
@@ -245,6 +260,7 @@ async function homeLoad() {
   if (Date.now() - homeT < 30000) return; homeT = Date.now();
   try {
     const L = uniq(pools(await gt('/networks/robinhood/trending_pools?' + INC + '&page=1', 30000))).slice(0, 20);
+    window.__trend = L;
     if (!L.length) return;
     $('hBoard').innerHTML = L.slice(0, 6).map(x => `<a class="brow" href="/trade/${x.addr}">${ic(x.sym, x.img)}<span style="min-width:0"><b>${esc(x.sym)}</b><small>MC ${cmp(x.mc)} · ${ago(x.created)}</small></span><span class="r"><b>${px(x.p)}</b><span class="${cls(x.c24)}">${pct(x.c24)}</span></span></a>`).join('');
     ORB.mix(L.slice(0, 6).map(x => ({ t: tkN(x.sym).slice(0, 3), img: x.img })), 'm');

@@ -117,5 +117,5 @@ window.PQ = (() => {
   }
   async function test() { if (!ls.get('pqTunnel', true)) return; try { await pfetch('verify', { address: WETH }) } catch (e) { fail(e) } }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-pq]'); if (b) verify(b.dataset.pq) });
-  return { on, fetch: pfetch, fail, receipt, badge, page };
+  return { on, fetch: pfetch, fail, receipt, badge, page, state: () => T.state };
 })();

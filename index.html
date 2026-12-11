@@ -384,6 +384,40 @@ html.ld .xh{opacity:0;transform:translateY(-14px)}.xh{transition:opacity .8s .2s
 .paM button:hover,.paM button[aria-current]{background:var(--pn2)}.paM .tki{width:30px;height:30px}
 .paM b{display:block;font-size:14px}.paM small{display:block;color:var(--mu);font-size:11px}.paM em{font:400 12px var(--mono);font-style:normal;color:var(--mu)}
 /* v2: Robinhood Chain, perps, quantum, motion */
+/* menu deck v2 */
+.mmb{display:none!important}
+.mm{position:fixed;inset:0;z-index:29;top:0;right:0;width:100%;max-height:none;height:100vh;height:100dvh;overflow:auto;padding:78px max(5vw,18px) calc(20px + env(safe-area-inset-bottom,0px));border:0;border-radius:0;box-shadow:none;display:flex;flex-direction:column;gap:14px;
+  background:radial-gradient(120% 60% at 100% 0%,rgba(0,82,255,.28),transparent 60%),radial-gradient(90% 50% at 0% 100%,rgba(77,134,255,.14),transparent 60%),rgba(5,7,12,.97);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:mmIn .5s cubic-bezier(.2,.8,.2,1);transform-origin:top right}
+@keyframes mmIn{from{clip-path:circle(0% at calc(100% - 40px) 32px)}to{clip-path:circle(150% at calc(100% - 40px) 32px)}}
+.mm>*:not(.lat){position:relative;z-index:1}
+.mm .lat{position:fixed;opacity:.55}
+.mmh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mmk{display:inline-flex;align-items:center;gap:7px;font:400 11px var(--mono);color:var(--mu);letter-spacing:.04em}
+.mmk img{border-radius:4px}.mmk i{width:6px;height:6px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px rgba(34,201,154,.18);animation:pulse 1.8s infinite}
+.mmt{overflow:hidden;white-space:nowrap;border-top:1px solid rgba(255,255,255,.07);border-bottom:1px solid rgba(255,255,255,.07);-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mmt div{display:inline-flex;gap:26px;padding:10px 0;animation:tape 30s linear infinite;font:400 12px var(--mono)}
+.mmt .ti{width:15px;height:15px;border-radius:50%;vertical-align:-3px;margin-right:6px;background:#fff}.mmt b{margin-right:6px}
+.mrows{display:grid;margin-top:4px}
+.mrows a{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:14px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0;text-decoration:none;overflow:hidden;opacity:0;transform:translateY(18px);animation:rowIn .55s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i) * 60ms + 120ms)}
+@keyframes rowIn{to{opacity:1;transform:none}}
+.mrows a::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(0,82,255,.35),rgba(0,82,255,0));transform:scaleX(0);transform-origin:0 50%;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.mrows a:hover::before,.mrows a:active::before,.mrows a[aria-current]::before{transform:scaleX(1)}
+.mrows a:hover{background:none}
+.mrows .no{font:400 11px var(--mono);color:#5F6B85}
+.mrows b{font:400 clamp(32px,9vw,44px)/1 var(--sf);letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px;font-size:clamp(32px,9vw,44px)!important}
+.mrows a[data-k=quantum] b em{font-style:italic;color:#8FB0FF}
+.mrows small{display:block!important;grid-column:2;color:var(--mu);font-size:12px;line-height:1.3}
+.mrows .st{grid-row:1/3;grid-column:3;justify-self:end;text-align:right;font:400 12px var(--mono);color:var(--ink);display:flex;align-items:center;gap:8px}
+.mrows .st img{width:18px;height:18px;border-radius:50%;background:#fff}
+.mrows .st i{width:7px;height:7px;border-radius:50%;background:var(--mu)}.mrows .st i.on{background:var(--up);box-shadow:0 0 0 3px rgba(34,201,154,.2)}
+.mrows .ar{width:16px;height:16px;color:#5F6B85;transition:transform .3s}.mrows a:hover .ar,.mrows a:active .ar{transform:translateX(4px);color:var(--ac2)}
+.mmf{margin-top:auto;display:grid;gap:12px;padding-top:10px;opacity:0;animation:rowIn .5s .55s forwards}
+.mm .wb{width:100%;height:52px;justify-content:center;margin:0;border-radius:999px;font-size:16px}
+.mms{display:flex;justify-content:center;gap:22px}.mms a{color:var(--mu);text-decoration:none;font:400 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.hb svg{transition:transform .45s cubic-bezier(.2,.8,.2,1)}.hb[aria-expanded=true] svg{transform:rotate(135deg)}.hb[aria-expanded=true]{border-color:var(--ac2);color:var(--ac2)}
+html.mmo,html.mmo body{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.mm,.mrows a,.mmf{animation:none;opacity:1;transform:none}.mmt div{animation:none}}
+
 .wn{color:var(--warn)}
 .chip{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 11px;border:1px solid var(--ln2);border-radius:999px;font:400 11px var(--mono);color:var(--mu);white-space:nowrap}
 .tape .ti{width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:7px;background:#fff}
@@ -453,7 +487,13 @@ a.go{display:grid;place-items:center;text-decoration:none;text-align:center;padd
   <nav class="xn" aria-label="App"><a href="/trade" data-v="trade">Trade</a><a href="/perps" data-v="perps">Perps</a><a href="/stocks" data-v="stocks">Stocks</a><a href="/portfolio" data-v="portfolio">Portfolio</a><a href="/quantum" data-v="quantum">Quantum</a></nav>
   <div class="xr"><span class="chip"><img src="/tok/RH.png" alt="" width="16" height="16">Robinhood Chain</span><button class="wb" id="wb">Connect wallet</button><button class="hb" id="hb" aria-label="Menu" aria-expanded="false" aria-controls="mm"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg></button></div>
 </header>
-<div class="mmb" id="mmb" hidden></div><div class="mm" id="mm" hidden><nav class="mrows" id="mrows"></nav><button class="wb" id="wb2">Connect wallet</button></div>
+<div class="mmb" id="mmb" hidden></div>
+<div class="mm" id="mm" hidden><canvas class="lat" id="lat3" aria-hidden="true"></canvas>
+ <div class="mmh"><span class="mmk"><img src="/tok/RH.png" alt="" width="14" height="14">Robinhood Chain <i></i><b class="n" id="mmBlk">live</b></span><span class="mmk n" id="mmGas"></span></div>
+ <div class="mmt" aria-label="Trending"><div id="mmT"></div></div>
+ <nav class="mrows" id="mrows"></nav>
+ <div class="mmf"><button class="wb" id="wb2">Connect wallet</button><div class="mms" id="mmS"></div></div>
+</div>
 
 <!-- HOME -->
 <main id="home">
