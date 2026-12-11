@@ -54,7 +54,7 @@ async function facts(a) {
   };
 }
 
-const LANG = l => /^id/i.test(l || '') ? 'Indonesian (casual, clear)' : 'English';
+const LANG = () => 'English';
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const q = Object.assign({}, req.query || {}, typeof req.body === 'object' && req.body ? req.body : {});
@@ -74,7 +74,7 @@ module.exports = async (req, res) => {
     }
     if (q.mode === 'ask') {
       const text = String(q.text || '').slice(0, 200).trim(); if (!text) return res.status(400).json({ error: 'Type something.' });
-      const sys = `You turn short trading instructions for Corvel (a Robinhood Chain meme coin terminal) into a draft. Corvel never executes on its own: the user reviews and confirms every order. Fields: action buy|sell (spot), long|short (perps), check (wants a token analysis), none (anything else). token: the ticker or 0x address exactly as written, without $. amount + unit: ETH, USDG, WETH or USD for money, PERCENT for sell 50% etc., TOKEN for token quantity, NONE if missing. leverage: only for long/short. reply: one short friendly sentence in the user's language confirming what will be prefilled, or for none a brief answer that you only help draft trades and read tokens. Never give investment advice or price predictions.`;
+      const sys = `You turn short trading instructions for Corvel (a Robinhood Chain meme coin terminal) into a draft. Corvel never executes on its own: the user reviews and confirms every order. Fields: action buy|sell (spot), long|short (perps), check (wants a token analysis), none (anything else). token: the ticker or 0x address exactly as written, without $. amount + unit: ETH, USDG, WETH or USD for money, PERCENT for sell 50% etc., TOKEN for token quantity, NONE if missing. leverage: only for long/short. reply: one short friendly sentence in English confirming what will be prefilled, or for none a brief answer that you only help draft trades and read tokens. Never give investment advice or price predictions.`;
       const out = await gemini(sys, text, ASK_SCHEMA, 300);
       return res.status(200).json({ action: out.action || 'none', token: String(out.token || '').replace(/^\$/, '').slice(0, 64), amount: +out.amount || 0, unit: out.unit || 'NONE', leverage: +out.leverage || 0, reply: String(out.reply || '').slice(0, 300) });
     }

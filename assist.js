@@ -4,7 +4,7 @@
    Nothing is ever executed by the AI: you still review and confirm every order. */
 'use strict';
 window.AI = (() => {
-  const lang = (navigator.language || 'en').slice(0, 2);
+  const lang = 'en'; // match the rest of Corvel; commands in any language still work
   const T = lang === 'id' ? {
     check: 'Cek token pakai AI', checking: 'AI lagi baca data token…', again: 'Cek ulang', risk: { low: 'Risiko rendah', medium: 'Risiko sedang', high: 'Risiko tinggi', unknown: 'Data kurang' },
     note: 'AI bisa salah. Ini rangkuman data, bukan nasihat keuangan.', ph: 'Contoh: beli CASHCAT 0.01 ETH · long PONS $20 2x · cek HOOKR', title: 'Asisten Corvel', hi: 'Ketik apa yang mau lu lakuin. Gue isiin formnya, lu tinggal konfirmasi.', fill: 'Isi form', notFound: 'Token itu belum ketemu di Robinhood Chain.', noPerp: 'Belum ada pasar perps buat token itu.', send: 'Kirim'
