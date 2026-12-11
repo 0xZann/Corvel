@@ -89,6 +89,6 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: 'Unknown mode.' });
   } catch (e) {
     if (e.status === 429) return res.status(503).json({ error: 'AI is busy right now. Try again in a minute.' });
-    return res.status(502).json({ error: 'AI is unavailable right now.', reason: e && e.detail ? e.message : undefined });
+    return res.status(502).json({ error: 'AI is unavailable right now.', reason: String((e && (e.name === 'TimeoutError' ? 'Gemini timed out' : e.message)) || 'unknown').replace(/AIza[\w-]+/g, '…').slice(0, 200) });
   }
 };
