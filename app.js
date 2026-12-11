@@ -226,7 +226,7 @@ function route() {
   for (const k in VIEWS) $(VIEWS[k]).hidden = k !== VIEW;
   document.querySelectorAll('.xn a').forEach(a => a.toggleAttribute('aria-current', a.dataset.v === VIEW));
   closeMenu(); $('term').classList.remove('sheet');
-  if (VIEW !== 'trade' || !arg) scrollTo(0, 0);
+  if ((VIEW !== 'trade' && VIEW !== 'perps') || !arg) scrollTo(0, 0);
   if (VIEW === 'home') homeLoad();
   if (VIEW === 'trade') { termInit(); const P = Object.keys(PNAME).find(k => PNAME[k] === pn); if (arg && ADDR.test(arg)) { if (!S.tok || S.tok.addr !== arg.toLowerCase()) openToken(arg); setP(P || ($('term').dataset.p === 'list' ? 'chart' : $('term').dataset.p), true) } else if (P) setP(P, true) }
   if (VIEW === 'stocks') stR();

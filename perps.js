@@ -120,9 +120,9 @@ window.PERPS = (() => {
   let wired = false;
   async function route(arg) {
     if (window.LX) LX.start();
-    if (!wired) { wired = true; $('ppL').onclick = e => { const r = e.target.closest('[data-c]'); if (r) { nav('/perps/' + r.dataset.c); setTimeout(() => $('ppD').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) } }; setInterval(() => { if (VIEW === 'perps' && !document.hidden) load(true).then(() => { listR(); if (P.sel) open(P.sel.coin) }).catch(() => {}) }, 20000); addEventListener('resize', () => { if (VIEW === 'perps' && P.sel && $('ppV')) drawCandles($('ppV'), P.bars, { day: P.tf === '1d' || P.tf === '4h' }) }) }
+    if (!wired) { wired = true; $('ppL').onclick = e => { const r = e.target.closest('[data-c]'); if (r) { P.jump = true; nav('/perps/' + r.dataset.c) } }; setInterval(() => { if (VIEW === 'perps' && !document.hidden) load(true).then(() => { listR(); if (P.sel) open(P.sel.coin) }).catch(() => {}) }, 20000); addEventListener('resize', () => { if (VIEW === 'perps' && P.sel && $('ppV')) drawCandles($('ppV'), P.bars, { day: P.tf === '1d' || P.tf === '4h' }) }) }
     if (!P.mk.length) $('ppL').innerHTML = '<div class="emp">Matching Lighter markets with Robinhood Chain memes…</div>';
-    try { await load(); listR(); sparks(); const c = arg || (P.sel && P.sel.coin) || (P.mk[0] && P.mk[0].coin); if (c) open(c) }
+    try { await load(); listR(); sparks(); const c = (arg && P.mk.find(x => x.coin.toUpperCase() === String(arg).toUpperCase()) || {}).coin || (P.sel && P.sel.coin) || (P.mk[0] && P.mk[0].coin); if (c) open(c); if (P.jump && arg) { P.jump = false; requestAnimationFrame(() => { const d = $('ppD'), y = d.getBoundingClientRect().top + scrollY - 70; scrollTo({ top: y, behavior: 'smooth' }) }) } }
     catch (e) { $('ppL').innerHTML = `<div class="emp">${esc(e.message || 'Perp data is unavailable right now.')}</div>` }
   }
   function prefill(o) { if (o.side) P.side = o.side; if (o.size > 0) P.size = Math.round(o.size * 100) / 100; if (o.lev > 0) P.lev = Math.round(o.lev); if (P.sel) { detailR(); setTimeout(() => $('ppD').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) } }
