@@ -16,9 +16,11 @@ window.LX = (() => {
   /* ---------- plumbing ---------- */
   const hex = u => [...new Uint8Array(u)].map(x => x.toString(16).padStart(2, '0')).join('');
   const pad = v => BigInt(v).toString(16).padStart(64, '0');
-  async function get(p) { const r = await fetch(API + p); const j = await r.json().catch(() => ({})); return j }
+  let viaApi = false; // some wallet browsers block api.rh.lighter.xyz: fall back to Corvel's relay (/api/lx)
+  async function get(p) { let r; try { if (viaApi) throw 0; r = await fetch(API + p) } catch { viaApi = true; r = await fetch('/api/lx?p=' + encodeURIComponent(p)) } return r.json().catch(() => ({})) }
   async function send(type, txInfo) {
-    const r = await fetch(API + '/sendTx', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ tx_type: String(type), tx_info: txInfo }) });
+    const body = new URLSearchParams({ tx_type: String(type), tx_info: txInfo }), H = { 'content-type': 'application/x-www-form-urlencoded' };
+    let r; try { if (viaApi) throw 0; r = await fetch(API + '/sendTx', { method: 'POST', headers: H, body }) } catch { viaApi = true; r = await fetch('/api/lx?p=%2FsendTx', { method: 'POST', headers: H, body }) }
     const j = await r.json().catch(() => ({}));
     if (j.code !== 200) throw new Error(j.message || ('Lighter rejected the transaction (' + (j.code || r.status) + ')'));
     return j;

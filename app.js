@@ -106,13 +106,14 @@ function pools(r) {
 const uniq = L => { const m = new Map(); L.forEach(x => { const o = m.get(x.addr); if (!o || x.liq > o.liq) m.set(x.addr, x) }); return [...m.values()] };
 
 /* ---------- RPC + wallet ---------- */
-const RPCS = [...new Set([RPC, 'https://rpc.mainnet.chain.robinhood.com'])]; let rpcI = 0;
+const RPCS = [...new Set([RPC, 'https://rpc.mainnet.chain.robinhood.com'])]; let rpcI = 0, rpcViaApi = false;
 async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length; k++) {
     const url = RPCS[(rpcI + k) % RPCS.length];
     try {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+      const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params });
+      let r; try { if (rpcViaApi) throw 0; r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body }) } catch { rpcViaApi = true; r = await fetch('/api/rpc', { method: 'POST', headers: { 'content-type': 'application/json' }, body }) }
       if (r.status === 429 || r.status >= 500) throw new Error('rpc ' + r.status);
       const j = await r.json(); if (j.error) { if (/rate|limit|busy/i.test(j.error.message || '')) throw new Error(j.error.message); throw Object.assign(new Error(j.error.message), { fatal: 1 }) }
       rpcI = (rpcI + k) % RPCS.length; return j.result;
@@ -185,7 +186,7 @@ function menuLive() {
   const T = (window.__trend || []).slice(0, 10), set = (k, h) => { const e = $('ms-' + k); if (e) e.innerHTML = h + MARW };
   if (T.length) { const t = T[0]; set('trade', `${imgTag(t.img)}${esc(t.sym)} <span class="${cls(t.c24 || 0)}">${pct(t.c24)}</span>`); const it = T.map(x => `<span>${imgTag(x.img, 'ti')}<b>${esc(x.sym)}</b>${px(x.p)} <span class="${cls(x.c24 || 0)}">${pct(x.c24)}</span></span>`).join(''); $('mmT').innerHTML = it + it }
   else $('mmT').innerHTML = '<span class="mu">Loading Robinhood Chain…</span>';
-  if (window.PERPS && PERPS.count) { const n = PERPS.count(); set('perps', n ? n + ' live' : 'Hyperliquid') } else set('perps', 'Hyperliquid');
+  if (window.PERPS && PERPS.count) { const n = PERPS.count(); set('perps', n ? n + ' live' : 'Lighter') } else set('perps', 'Lighter');
   set('stocks', STK.length ? STK.length + ' tokens' : 'Official list');
   set('portfolio', wallet ? '<i class="on"></i>' + shortA(wallet) : '<i></i>Not connected');
   set('quantum', `<i class="${window.PQ && PQ.state && PQ.state() === 'up' ? 'on' : ''}"></i>${window.PQ && PQ.state && PQ.state() === 'up' ? 'Sealed' : 'ML-KEM ready'}`);
@@ -290,7 +291,7 @@ addEventListener('resize', () => { if (VIEW === 'home') drawCandles($('hc'), hom
 setInterval(() => { if (VIEW === 'home' && !document.hidden) { homeT = 0; homeLoad() } }, 60000);
 
 /* ---------- TRADE ---------- */
-const S = { list: 'trending', rows: [], tok: null, pool: null, tf: '15m', bars: [], trades: [], side: 'buy', slip: ls.get('slip', CFG.slippageBps), bal: { base: 0n, tok: 0n }, base: null, q: null, qSeq: 0, sec: null, busy: false };
+const S = { list: 'trending', rows: [], tok: null, pool: null, tf: '15m', bars: [], trades: [], side: 'buy', slip: ls.get('slip', CFG.slippageBps), bal: { base: 0n, tok: 0n }, base: PAY.find(x => x.sym === ls.get('base', 'ETH')) || PAY[0], q: null, qSeq: 0, sec: null, busy: false };
 let termReady = false;
 function termInit() {
   if (termReady) { listLoad(); return } termReady = true;
@@ -554,7 +555,7 @@ async function pfLoad() {
   if (!wallet) { $('pfT').textContent = '—'; $('pfW').innerHTML = 'Connect a wallet to see your tokens.'; $('pfH').innerHTML = '<div class="emp"><button class="sb" onclick="connect()">Connect wallet</button></div>'; $('pfN').textContent = ''; return }
   $('pfW').textContent = shortA(wallet) + ' · tokens you traded or opened on Corvel'; $('pfH').innerHTML = '<div class="emp">Loading balances…</div>';
   try {
-    await ethPrice(); const addrs = [...new Set(ls.get('held', []))].slice(0, 30);
+    await ethPrice(); const addrs = [...new Set(['0x5fc5360d0400a0fd4f2af552add042d716f1d168', '0x0bd7d308f8e1639fab988df18a8011f41eacad73', ...ls.get('held', []).map(x => String(x).toLowerCase())])].slice(0, 32);
     const eth = +fromUnits(await ethBal(wallet), 18), bals = await Promise.all(addrs.map(a => erc20Bal(a, wallet).catch(() => 0n)));
     const own = addrs.map((a, i) => ({ a, raw: bals[i] })).filter(x => x.raw > 0n); let info = {};
     if (own.length) { const r = await gt('/networks/robinhood/tokens/multi/' + own.map(x => x.a).join(','), 30000); (r.data || []).forEach(t => { const x = t.attributes || {}; info[String(x.address).toLowerCase()] = x }) }

@@ -21,7 +21,7 @@ window.CORVEL_CONFIG = {
   rpc: '',
 
   // Perp markets that always show on /perps. coin = Lighter (Robinhood Chain) ticker, token = the Robinhood Chain contract.
-  // Other Robinhood memes appear automatically when their ticker and price match a Hyperliquid market.
+  // Other Robinhood memes appear automatically when their ticker and price match a Lighter market.
   perps: [
     { coin: 'CASHCAT', token: '0x020bfc650a365f8bb26819deaabf3e21291018b4' },
     { coin: 'PONS', token: '0x39dbed3a2bd333467115de45665cc57f813c4571' }
