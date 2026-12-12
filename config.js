@@ -12,8 +12,8 @@ window.CORVEL_CONFIG = {
   slippageBps: 300,
 
   // Optional: your own token on Robinhood Chain. When tokenAddress is set it is pinned in the terminal.
-  tokenSymbol: '',
-  tokenAddress: '',
+  tokenSymbol: 'CORVEL',
+  tokenAddress: '0x288112f0dfad57eadccb0f6812e70010f47d22c1',
   tokenLogo: '/tok/CORVEL.png',
 
   // Optional: your own Robinhood Chain RPC (Alchemy, Chainstack, QuickNode...).
